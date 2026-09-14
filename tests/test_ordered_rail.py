@@ -12,7 +12,7 @@ from puzzlegpu.canonical import content_id
 from puzzlegpu.crypto import checksum_valid_indices
 from puzzlegpu.model import load_wordlist
 from puzzlegpu.ordered_rail import TOTAL_PATHS, decode, model, model_descriptor
-from puzzlegpu.rail_runner import SCHEMA, audit, load_plan, validate_receipt
+from puzzlegpu.rail_runner import SCHEMA, _wordlist_path, audit, load_plan, validate_receipt
 
 REFERENCE = Path(__file__).resolve().parents[2] / "reproducibility/research/ordered_rail.py"
 
@@ -101,3 +101,9 @@ def test_boundary_acceptance_ordinal_is_checksum_valid() -> None:
     ordinal = 1_354_268
     assert ordinal > 1_048_576
     assert checksum_valid_indices(tuple(word_index[word] for word in decode(ordinal)))
+
+
+def test_installed_wordlist_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("PUZZLEGPU_ROOT", str(tmp_path / "missing-source-root"))
+    assert _wordlist_path().is_file()
+    assert "share/puzzlegpu" in _wordlist_path().as_posix()

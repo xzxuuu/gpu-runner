@@ -5,6 +5,7 @@ import math
 import os
 import platform
 import re
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,13 @@ from .model import load_wordlist
 from .ordered_rail import TOTAL_PATHS, decode, model_descriptor
 
 SCHEMA = "puzzlegpu.ordered-rail-receipt/v1"
+
+
+def _wordlist_path() -> Path:
+    root = Path(os.environ.get("PUZZLEGPU_ROOT", Path(__file__).resolve().parents[2]))
+    source = root / "assets" / "bip39-english.txt"
+    installed = Path(sys.prefix) / "share" / "puzzlegpu" / "bip39-english.txt"
+    return source if source.is_file() else installed
 
 
 def load_plan(job: Path) -> dict[str, Any]:
@@ -139,7 +147,7 @@ def validate_receipt(receipt: dict[str, Any], plan: dict[str, Any]) -> None:
             raise ValueError("invalid ordered-rail match address")
         candidate = decode(match["ordinal"])
         mnemonic = " ".join(candidate)
-        words = load_wordlist(Path(__file__).resolve().parents[2] / "assets/bip39-english.txt")
+        words = load_wordlist(_wordlist_path())
         entropy = _entropy(candidate, {word: index for index, word in enumerate(words)})
         if (
             match["mnemonic"] != mnemonic
@@ -195,7 +203,7 @@ def _write_receipt(directory: Path, receipt: dict[str, Any], plan: dict[str, Any
 
 def run(job: Path, receipts: Path, binary: Path, *, device: int, capacity: int) -> dict[str, Any]:
     plan = load_plan(job)
-    words = load_wordlist(Path(__file__).resolve().parents[2] / "assets/bip39-english.txt")
+    words = load_wordlist(_wordlist_path())
     word_index = {word: index for index, word in enumerate(words)}
     for shard in plan["shards"]:
         destination = receipts / f"{shard['shard_id']}.json"
