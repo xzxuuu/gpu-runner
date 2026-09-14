@@ -19,10 +19,10 @@ from puzzlegpu.planner import plan_shards
 WORDLIST = ROOT / "assets" / "bip39-english.txt"
 
 
-def vector() -> tuple[bytes, tuple[str, ...], str]:
+def vector(label: str = "puzzlegpu-acceptance") -> tuple[bytes, tuple[str, ...], str]:
     words = load_wordlist(WORDLIST)
     for counter in range(1, 10_000):
-        entropy = hashlib.sha256(f"puzzlegpu-acceptance-{counter}".encode()).digest()[:16]
+        entropy = hashlib.sha256(f"{label}-{counter}".encode()).digest()[:16]
         indices = entropy_to_indices(entropy)
         if len(set(indices)) == 12:
             mnemonic = entropy_to_mnemonic(entropy, words)
@@ -30,9 +30,9 @@ def vector() -> tuple[bytes, tuple[str, ...], str]:
     raise AssertionError("could not produce an acceptance vector")
 
 
-def write_plan(manifest: Manifest, directory: Path) -> None:
+def write_plan(manifest: Manifest, directory: Path, target_orders: int = 100) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    shards = plan_shards(manifest, 100)
+    shards = plan_shards(manifest, target_orders)
     filenames: list[str] = []
     for shard in shards:
         filename = f"{shard.index:06d}-{shard.shard_id}.json"
@@ -41,25 +41,32 @@ def write_plan(manifest: Manifest, directory: Path) -> None:
     write_json(directory / "index.json", {
         "schema": "puzzlegpu.plan/v1",
         "manifest_id": manifest.manifest_id,
-        "target_orders": 100,
+        "target_orders": target_orders,
         "shards": filenames,
         "expected_orders": manifest.expected_orders,
     })
 
 
-def write_case(root: Path, name: str, target: str, task: dict[str, object]) -> Manifest:
+def write_case(
+    root: Path,
+    name: str,
+    target: str,
+    tasks: list[dict[str, object]],
+    *,
+    target_orders: int = 100,
+) -> Manifest:
     case = root / name
     case.mkdir(parents=True, exist_ok=True)
     raw = build_manifest(
         target_address=target,
-        tasks=[task],
+        tasks=tasks,
         wordlist_path=WORDLIST,
         metadata={"acceptance_fixture": name},
     )
     manifest_path = case / "manifest.json"
     write_json(manifest_path, raw)
     manifest = Manifest.load(manifest_path, WORDLIST)
-    write_plan(manifest, case / "plan")
+    write_plan(manifest, case / "plan", target_orders)
     return manifest
 
 
@@ -77,8 +84,8 @@ def main() -> int:
         "anchors": {str(position): words[position - 1] for position in (1, 5, 12)},
         "forbidden_positions": {},
     }
-    planted = write_case(args.output, "planted", address, task)
-    negative = write_case(args.output, "negative", "0x" + "00" * 20, task)
+    planted = write_case(args.output, "planted", address, [task])
+    negative = write_case(args.output, "negative", "0x" + "00" * 20, [task])
     rank = next(
         index
         for index in range(math.factorial(9))
@@ -89,6 +96,38 @@ def main() -> int:
             index,
         ) == words
     )
+    boundary_vectors = [vector(f"puzzlegpu-boundary-{index:02d}") for index in range(20)]
+    boundary_tasks = [
+        {
+            "family": "acceptance-boundary",
+            "label": f"synthetic-boundary-{index:02d}",
+            "words": list(boundary_words),
+            "anchors": {
+                str(position): boundary_words[position - 1] for position in (1, 5, 12)
+            },
+            "forbidden_positions": {},
+        }
+        for index, (_, boundary_words, _) in enumerate(boundary_vectors)
+    ]
+    boundary_entropy, boundary_words, boundary_address = boundary_vectors[-1]
+    boundary = write_case(
+        args.output,
+        "planted-boundary",
+        boundary_address,
+        boundary_tasks,
+        target_orders=len(boundary_tasks) * math.factorial(9),
+    )
+    boundary_rank = next(
+        index
+        for index in range(math.factorial(9))
+        if candidate_at_native_rank(
+            boundary.tasks[-1].words,
+            boundary.tasks[-1].anchors,
+            boundary.tasks[-1].forbidden_positions,
+            index,
+        )
+        == boundary_words
+    )
     write_json(args.output / "fixture.json", {
         "schema": "puzzlegpu.acceptance-fixture/v1",
         "entropy": entropy.hex(),
@@ -98,11 +137,21 @@ def main() -> int:
         "expected_orders": planted.expected_orders,
         "planted_manifest_id": planted.manifest_id,
         "negative_manifest_id": negative.manifest_id,
+        "boundary_entropy": boundary_entropy.hex(),
+        "boundary_mnemonic": " ".join(boundary_words),
+        "boundary_address": boundary_address,
+        "boundary_native_rank": boundary_rank,
+        "boundary_task_id": boundary.tasks[-1].task_id,
+        "boundary_task_index": len(boundary.tasks) - 1,
+        "boundary_expected_orders": boundary.expected_orders,
+        "boundary_manifest_id": boundary.manifest_id,
     })
     print(json.dumps({
         "output": str(args.output),
         "expected_orders": planted.expected_orders,
         "native_rank": rank,
+        "boundary_native_rank": boundary_rank,
+        "boundary_task_index": len(boundary.tasks) - 1,
     }, indent=2))
     return 0
 

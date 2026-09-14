@@ -148,6 +148,11 @@ class RepairTests(unittest.TestCase):
                     "mnemonic": " ".join(words),
                     "address": address,
                     "native_rank": rank,
+                    "boundary_entropy": entropy.hex(),
+                    "boundary_mnemonic": " ".join(words),
+                    "boundary_address": address,
+                    "boundary_native_rank": rank,
+                    "boundary_task_index": 19,
                 },
             )
             stored = {}
@@ -155,22 +160,35 @@ class RepairTests(unittest.TestCase):
                 ("cpu-negative", "negative", "cpu-reference"),
                 ("cuda-negative", "negative", "cuda"),
                 ("cuda-planted", "planted", "cuda"),
+                ("cuda-planted-boundary", "planted-boundary", "cuda"),
             ):
+                tasks = (
+                    [dict(task, label=f"boundary-{index:02d}") for index in range(20)]
+                    if case == "planted-boundary"
+                    else [task]
+                )
                 raw = build_manifest(
                     target_address=address if case == "planted" else "0x" + "00" * 20,
-                    tasks=[task],
+                    tasks=tasks,
                     wordlist_path=WORDLIST_PATH,
                 )
+                if case == "planted-boundary":
+                    raw = build_manifest(
+                        target_address=address,
+                        tasks=tasks,
+                        wordlist_path=WORDLIST_PATH,
+                    )
                 mp = root / "fixtures" / case / "manifest.json"
                 write_json(mp, raw)
                 manifest = Manifest.load(mp, WORDLIST_PATH)
-                shard = plan(mp.parent / "plan", manifest)[0]
+                shard = plan(mp.parent / "plan", manifest, manifest.expected_orders)[0]
+                match_task = manifest.tasks[-1] if case == "planted-boundary" else manifest.tasks[0]
                 matches = (
                     []
                     if case == "negative"
                     else [
                         {
-                            "task_id": manifest.tasks[0].task_id,
+                            "task_id": match_task.task_id,
                             "mnemonic": " ".join(words),
                             "address": address,
                             "rank": rank,
@@ -191,6 +209,11 @@ class RepairTests(unittest.TestCase):
                     engine={},
                 )
                 stored[name] = atomic_write_receipt(root / name, receipt)
+                if case == "planted-boundary":
+                    fixture_path = root / "fixtures/fixture.json"
+                    fixture = json.loads(fixture_path.read_text())
+                    fixture["boundary_task_id"] = match_task.task_id
+                    write_json(fixture_path, fixture)
             verify = verifier()
             verify(root)
             path = stored["cuda-planted"]

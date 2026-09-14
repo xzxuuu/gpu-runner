@@ -24,6 +24,7 @@ def verify_acceptance(root: Path) -> None:
         ("cpu-negative", "negative", "cpu-reference"),
         ("cuda-negative", "negative", "cuda"),
         ("cuda-planted", "planted", "cuda"),
+        ("cuda-planted-boundary", "planted-boundary", "cuda"),
     ):
         case_path = root / "fixtures" / case
         manifest = Manifest.load(case_path / "manifest.json", wordlist_path)
@@ -57,6 +58,26 @@ def verify_acceptance(root: Path) -> None:
             raise ValueError(f"planted fixture {field} mismatch")
     if match["cpu_verified"] is not True:
         raise ValueError("planted fixture must be CPU verified")
+    boundary = receipts["cuda-planted-boundary"]
+    if boundary["status"] != "match" or len(boundary["matches"]) != 1:
+        raise ValueError("boundary fixture must recover exactly one match")
+    boundary_match = boundary["matches"][0]
+    for field, fixture_field in (
+        ("address", "boundary_address"),
+        ("mnemonic", "boundary_mnemonic"),
+        ("entropy", "boundary_entropy"),
+        ("rank", "boundary_native_rank"),
+        ("task_id", "boundary_task_id"),
+    ):
+        if boundary_match[field] != fixture[fixture_field]:
+            raise ValueError(f"boundary fixture {field} mismatch")
+    if fixture["boundary_task_index"] < 16:
+        raise ValueError("boundary fixture match must be after the first task batch")
+    raw_offset = (fixture["boundary_task_index"] - 16) * 362880 + boundary_match["rank"]
+    if raw_offset < 1048576:
+        raise ValueError("boundary fixture match must be after the first raw-capacity chunk")
+    if boundary_match["cpu_verified"] is not True:
+        raise ValueError("boundary fixture must be CPU verified")
 
 
 def main() -> None:

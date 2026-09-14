@@ -51,4 +51,20 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/planted/plan" \
   --receipts "$work_dir/cuda-planted"
 
+# This fixture places the planted hit in task 20. With the production defaults,
+# it is after the first 16-task batch and after the first 1,048,576-rank chunk
+# of its batch. It proves positive-result attribution across both boundaries.
+"$python_bin" -m puzzlegpu.cli run-cuda \
+  "$work_dir/fixtures/planted-boundary/manifest.json" \
+  --plan "$work_dir/fixtures/planted-boundary/plan" \
+  --receipts "$work_dir/cuda-planted-boundary" \
+  --native "$native_bin" \
+  --batch-tasks 16 \
+  --capacity 1048576 \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit \
+  "$work_dir/fixtures/planted-boundary/manifest.json" \
+  --plan "$work_dir/fixtures/planted-boundary/plan" \
+  --receipts "$work_dir/cuda-planted-boundary"
+
 "$python_bin" "$runner_root/scripts/verify_acceptance.py" "$work_dir"

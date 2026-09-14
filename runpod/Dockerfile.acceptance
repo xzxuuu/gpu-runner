@@ -3,8 +3,12 @@ FROM ${RUNTIME_IMAGE}
 
 USER root
 COPY scripts/acceptance.sh /opt/puzzlegpu/scripts/acceptance.sh
+COPY scripts/create_acceptance_fixture.py /opt/puzzlegpu/scripts/create_acceptance_fixture.py
+COPY scripts/verify_acceptance.py /opt/puzzlegpu/scripts/verify_acceptance.py
 COPY runpod/acceptance-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-acceptance
 RUN chmod 0755 /opt/puzzlegpu/scripts/acceptance.sh \
+        /opt/puzzlegpu/scripts/create_acceptance_fixture.py \
+        /opt/puzzlegpu/scripts/verify_acceptance.py \
         /usr/local/bin/puzzlegpu-runpod-acceptance \
     && mkdir -p /work/acceptance \
     && chown -R puzzlegpu:puzzlegpu /work

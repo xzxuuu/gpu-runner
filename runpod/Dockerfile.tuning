@@ -1,0 +1,13 @@
+ARG RUNTIME_IMAGE
+FROM ${RUNTIME_IMAGE}
+
+USER root
+COPY scripts/create_benchmark_fixture.py /opt/puzzlegpu/scripts/create_benchmark_fixture.py
+COPY runpod/tuning-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-tuning
+RUN chmod 0755 /opt/puzzlegpu/scripts/create_benchmark_fixture.py \
+        /usr/local/bin/puzzlegpu-runpod-tuning \
+    && mkdir -p /work/tuning \
+    && chown -R puzzlegpu:puzzlegpu /work
+USER puzzlegpu
+EXPOSE 8000
+ENTRYPOINT ["/usr/local/bin/puzzlegpu-runpod-tuning"]
