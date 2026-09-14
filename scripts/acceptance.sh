@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+trap 'status=$?; printf "PUZZLEGPU_ACCEPTANCE_FAILED exit=%s line=%s command=%q\n" "$status" "$LINENO" "$BASH_COMMAND" >&2' ERR
+
 runner_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python_bin="${PYTHON_BIN:-python3}"
 native_bin="${PUZZLEGPU_NATIVE:-/usr/local/bin/puzzlegpu-cuda}"
