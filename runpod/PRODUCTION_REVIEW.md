@@ -1,0 +1,126 @@
+# Production architecture review — 2026-09-14
+
+## Verdict
+
+The runner is ready for a staged, single-L40S real run: run the four-shard base
+branch first, collect and independently audit it, and start the two-shard assurance
+addition only after a verified base negative. It is not appropriate to scale out
+before that first real branch demonstrates expected throughput and durable receipt
+recovery.
+
+This verdict covers correctness and cost containment in the runner. It does not
+assert that the input hypothesis is likely to contain the target or that exhaustive
+coverage guarantees a reward.
+
+## Data and control flow
+
+```text
+literal source snapshot
+  -> canonical manifest (content ID + exact expected orders)
+  -> deterministic plan (content-addressed, complete, disjoint shards)
+  -> digest-pinned sm_89 production image
+  -> CUDA enumeration and CPU reconstruction of any hit
+  -> create-only receipts on a private network volume
+  -> local public-key encryption on the Pod
+  -> sanitized HTTP metadata + CMS ciphertext
+  -> offline-key local decryption
+  -> independent manifest/plan/receipt audit
+```
+
+No negative result is authoritative merely because the process exited normally.
+Acceptance requires complete receipt coverage and exact enumerated counts. No match
+is authoritative merely because the GPU reported an address: Python reconstructs
+the candidate from task and rank and repeats BIP39/BIP32/address derivation.
+
+## September 10 review disposition
+
+The useful findings from `review-2026-09-10` are incorporated:
+
+| Finding | Current disposition |
+| --- | --- |
+| planted-witness gate could false-pass | fixed; exact task/rank/entropy/mnemonic/address verification |
+| acceptance did not exercise later batches/chunks | fixed; task 20 and raw offset 1,354,254 cross both boundaries |
+| cloud worker repeatedly loaded full manifest | fixed; worker initializes once and tested resume skips native execution |
+| model alternatives needed evidence bounds | literal retained catalogue is base; assurance-only additions remain separate |
+| circular source-order expansion | tested negative and intentionally excluded |
+| GPU scale/cost estimates needed physical data | A40/L40S tournament plus 27-trial L40S tuning sweep |
+| large monolithic work risks retry waste | base is four shards; addition is two; deterministic receipt resume |
+
+Older speculative ideas were not imported merely because they were present in the
+review. In particular, the circular-source-order model had negative evidence, and
+merging assurance additions into the base would delay the higher-priority literal
+coverage.
+
+## Correctness review
+
+- Manifests, shards, plans, bundles, and receipts use canonical content-derived IDs.
+- Full-plan validation rejects omissions, duplicates, overlaps, tampering, unsafe
+  names, and count disagreement before execution.
+- GPU compaction is chunk bounded; a full buffer cannot silently discard candidates.
+- Negative receipts require the independently expected enumeration count.
+- Match receipts require exact CPU reconstruction and derivation.
+- Existing receipts are revalidated before resume and writes are create-only.
+- The final acceptance image passed ordinary match, boundary match, negative
+  CPU/GPU agreement, audit, and native crypto tests on the selected architecture.
+- The final production image passed the encrypted external collection path and a
+  second local audit with exact counters.
+
+## Performance and cost review
+
+- L40S is the EV choice: measured throughput substantially exceeds A40 while the
+  projected exhaustive compute premium was only cents.
+- The promoted 64-task/8M geometry measured 15,879,754 orders/second, about 21.6%
+  above conservative 16-task/1M in the same sweep.
+- The largest tested geometry was rejected because its trial variance was worse.
+- The 52,690,176,000-order total projects to 55.3 native minutes and about $1.01 at
+  $1.09/hour. The $3 ceiling accommodates cold start and one replay without turning
+  transient trouble into unbounded spend.
+- Ten-billion-order shard targets project to roughly ten-minute checkpoints on L40S,
+  limiting interruption loss while keeping receipt overhead negligible.
+
+## Confidentiality review
+
+- The production image and registry are private.
+- The public endpoint contains no plaintext receipt, mnemonic, entropy, target,
+  manifest body, run log, or audit log.
+- Authoritative receipts are encrypted to a pinned certificate before exposure.
+- The decryption key remains outside Git and Runpod, with local mode 0600.
+- Downloads are size bounded; ciphertext is hash checked; tar members are restricted
+  to flat regular JSON files created with mode 0600; and decrypted receipts must pass
+  the independent audit.
+- A match is private-key-equivalent. It must be verified and swept from a trusted
+  local wallet environment, never handled through provider consoles or chat.
+
+## Resilience and operations review
+
+- A private network volume supplies cross-Pod receipt durability.
+- A restart with the same branch, manifest, plan, and run directory revalidates and
+  skips completed shards; an interrupted shard repeats from its start.
+- Base and addition use distinct volume paths to prevent cross-manifest receipt mix.
+- Image digest, manifest ID, live GPU/CUDA/price, start time, and Pod ID belong in
+  the launch record.
+- The operator must collect and audit before deleting the Pod, retain the volume
+  until there are two secure copies, then delete and verify an empty resource list.
+
+## Residual risks and mandatory launch checks
+
+1. Runpod stock, price, driver, and data center are dynamic. Re-read all four at
+   launch and abort on an unaccepted GPU or incompatible CUDA host.
+2. The private key is a single recovery dependency. Make an offline backup and
+   verify that its public certificate fingerprint matches the image before spending.
+3. A network volume is provider-held plaintext storage while mounted. It is private,
+   but the threat model still assumes provider control of the worker; minimize its
+   lifetime and never place the offline decryption key there.
+4. The HTTP ciphertext checksum detects transfer corruption, not a malicious
+   replacement by itself. Final trust comes from the content-addressed local audit.
+5. Throughput projections exclude allocation and image-pull delay. The five-minute
+   no-progress stop and $3 ceiling are mandatory.
+6. No current in-shard checkpoint exists. A hard interruption can replay up to one
+   approximately ten-minute shard; this is reflected in the ceiling.
+
+## Go/no-go gate
+
+Go only when the private key has a tested offline backup, a fresh Standard volume is
+mounted, live L40S price is recorded, the exact production digest is selected, and
+the operator is actively monitoring the five-minute no-progress and $3 ceilings.
+After the base branch, require a locally verified receipt set before proceeding.

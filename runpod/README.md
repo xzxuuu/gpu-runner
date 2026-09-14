@@ -1,116 +1,126 @@
-# Runpod setup for gpu-runner
+# Runpod production deployment
 
-This folder records the Runpod agent integration used by the adjacent
-`gpu-runner` project. The integration is installed at the Codex user level, as
-required by Runpod's official setup guide; no Runpod CLI, Flash SDK, API key, or
-credential belongs in this folder.
+This directory contains the exact Runpod overlays used to accept, tune, and run
+PuzzleGPU. Credentials and the receipt private key must never be committed here.
 
-Source instructions: <https://docs.runpod.io/agent-setup.md>
+## Promoted artifacts (2026-09-14)
 
-## Setup status (2026-09-14)
+All images are private `linux/amd64` GHCR images. Always launch by digest.
 
-- Runpod skills: installed and verified in `~/.agents/skills/`.
-- Runpod Codex marketplace: registered as `runpod` from the official GitHub
-  repository.
-- Runpod plugin: installed and enabled (`runpod@runpod` 1.2.0).
-- Runpod MCP server: registered and enabled at `https://mcp.getrunpod.io/`.
-- Runpod MCP authentication: connected and working.
-- End-to-end Pod listing: verified successfully on 2026-09-14; the account
-  returned an empty Pod list (`{"pods":[]}`).
+| Role | Immutable image |
+| --- | --- |
+| accepted `sm_89` runtime | `ghcr.io/xzxuuu/puzzlegpu@sha256:2e5a44a98a214643ea6cf0197a1fd40b0e0bccff5fc0a7eba6cced4833a1a5fe` |
+| final acceptance overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:80b3bc98e5a45dd74bc27f4b14da9c3b63e4ce65bf7f094a6389ca0e916dd0c9` |
+| tuning overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:ca69ae20e34323f4fd4b4dc17b96367091296ccdd97d46febba1b783fc23629f` |
+| final production overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:94a5f6b16e45e66a856965499a76a20e14d1816070e4cb7a218d2c04af31e5b1` |
 
-## Reconnect if authentication expires
+The overlay build is GitHub Actions run
+[34871676699](https://github.com/xzxuuu/gpu-runner/actions/runs/34871676699).
+The private Runpod registry credential ID is `cmu1d9seg002q14mi20thbc7o`.
 
-1. Open Codex's MCP controls, select **runpod**, and choose **Sign in with
-   Runpod** (equivalently, run `codex mcp login runpod` in an interactive
-   terminal).
-2. Complete the browser-based OAuth sign-in and reload Codex if prompted.
-3. Verify the connection by listing Pods. An empty list is a successful result.
+Use one Secure NVIDIA L40S. The live price at final acceptance and canary was
+`$1.09/hour`; re-read it immediately before every launch. Secure A40 is the
+measured fallback. Do not use Community hosts for real inputs: two Community GPU
+types failed CUDA device initialization during this campaign.
 
-If the installed plugin does not expose Runpod MCP tools after reload, register
-the hosted server with:
+## Evidence gates
 
-```sh
-codex mcp add runpod --transport http https://mcp.getrunpod.io/
+The final acceptance overlay passed on an L40S with CUDA 13.0:
+
+- native host/device crypto vectors;
+- complete negative CPU/GPU counter agreement;
+- an ordinary planted match;
+- a planted match in task 20, beyond both a 16-task batch boundary and a
+  1,048,576-order capacity boundary;
+- exact CPU reconstruction of task ID, permutation rank, entropy, mnemonic, and
+  Ethereum address.
+
+The production overlay then passed an encrypted canary on an L40S in `US-NC-1`
+with CUDA 13.2. It completed 100,154,880 orders in seven worker seconds using
+`batch_tasks=64` and `capacity=8388608`. Local decryption and an independent
+audit confirmed 6,169,152 checksum-valid candidates and zero matches. Public
+output contained only sanitized metadata and encrypted receipts.
+
+All acceptance, tuning, and canary Pods were deleted. The final account check
+returned zero Pods and zero network volumes.
+
+## Prepared production branches
+
+The production image contains deterministic, build-time generated plans:
+
+| Branch | Manifest | Orders | Shards |
+| --- | --- | ---: | ---: |
+| `base` | `manifest_4a549ffa135581f453639777` | 36,224,496,000 | 4 |
+| `assurance-addition` | `manifest_e5035e6769564cc48ba2ac18` | 16,465,680,000 | 2 |
+
+Run `base` first. Run `assurance-addition` only if base finishes negative.
+At the tuned median of 15,879,754 orders/second, exhaustive native time is about
+38.0 minutes for base, 17.3 minutes for the addition, and 55.3 minutes total. At
+`$1.09/hour`, idealized compute is approximately `$0.69`, `$0.31`, and
+`$1.01`. Use `$3` as the operator ceiling for a clean sequential run; stop
+and diagnose before crossing it.
+
+## Production launch contract
+
+Create one private Standard network volume in the selected L40S data center and
+mount it at `/workspace`. Create one Pod from the production digest with:
+
+```text
+PUZZLEGPU_BRANCH=base
+PUZZLEGPU_BATCH_TASKS=64
+PUZZLEGPU_CAPACITY=8388608
+PUZZLEGPU_RESULT_PORT=8000
+PUZZLEGPU_RUN_DIR=/workspace/base-run
 ```
 
-Do not install `runpodctl` or the Flash SDK pre-emptively. The installed skills
-will add those later, on demand, when a task actually needs them.
+Use a 10 GB ephemeral disk, expose only `8000/http`, disable SSH and Jupyter,
+request exactly one Secure L40S, and constrain CUDA to an available 13.x version.
+The volume makes completed receipts resumable. Use a distinct run directory for
+`assurance-addition`.
 
-## GPU acceptance images
+The entrypoint publishes only:
 
-The `publish-runpod` GitHub Actions workflow builds two `linux/amd64` images in
-GHCR using the commit SHA as the immutable tag:
+- `RESULT`: `COMPLETE` or `ERROR`;
+- `status.json`: branch, timing, launch geometry, and outcome;
+- `summary.json`: aggregate counts;
+- `receipts.cms` and `receipts.cms.sha256`: encrypted receipts.
 
-- `ghcr.io/OWNER/puzzlegpu:SHA` is the normal CLI runtime image.
-- `ghcr.io/OWNER/puzzlegpu:SHA-acceptance` runs the repository's complete physical
-  CUDA acceptance suite, writes private evidence below `/work/acceptance`, and
-  serves only a sanitized `RESULT`, GPU environment summary, and error marker on
-  port 8000 before the cost-guarded Pod is deleted.
+The recipient certificate is [receipt-recipient.pem](receipt-recipient.pem). Its
+SHA-256 fingerprint is
+`30:0F:76:EE:C9:0B:59:96:7C:14:C4:17:CA:50:38:17:5C:FE:08:C3:7F:D0:85:08:DF:7D:80:00:AC:E8:8F:1A`
+and it expires on 2036-09-11. The private key is intentionally ignored at
+`work/private/receipt-decryption-key.pem`; back it up offline before launch and
+never upload it to Runpod.
 
-The acceptance image is defined by `Dockerfile.acceptance` and
-`acceptance-entrypoint.sh`. Never scale to a real search until its `RESULT` file
-and Pod logs say `PASS` for the exact runtime-image digest being promoted.
+After `RESULT` becomes `COMPLETE`, collect and verify before deleting the Pod:
 
-The budget acceptance build compiles CUDA architecture `86` only, matching the
-Ampere RTX 3070/3090/A4000 test tier and keeping the remote builder within its
-disk limit. Restore the portable architecture matrix before promoting an image
-for heterogeneous production fleets.
+```bash
+.venv/bin/python scripts/collect_runpod_result.py \
+  "https://POD_ID-8000.proxy.runpod.net" \
+  --key work/private/receipt-decryption-key.pem \
+  --job work/literal-base-production \
+  --output work/collected-base-YYYYMMDD
+```
 
-### Current private build
+Accept no result unless this prints `"status": "verified"`, its manifest and
+counts agree with the table, every shard is complete, and the CPU audit succeeds.
+For a match, disconnect public access, secure the local receipt, and independently
+verify/sweep using a trusted wallet workflow. Never paste a mnemonic into chat,
+logs, or support.
 
-Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
+Delete the Pod after verified collection. Keep the volume until the result exists
+in two secure places and audit has been repeated; then delete it and confirm both
+Pod and volume lists are empty.
 
-- Runtime digest:
-  `ghcr.io/xzxuuu/puzzlegpu@sha256:08d36a2f106b9cc152636f6c2a676ee76bfc84b4f34698f43ba284a39d3e24fa`
-- Acceptance digest:
-  `ghcr.io/xzxuuu/puzzlegpu@sha256:1b2e5cac3f48bd01660711c776959069ab4488e04c1979775f4070658ae5c2e6`
-- GitHub Actions build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34857533906>
-- Registry visibility: private.
-- Private-image pull: verified through GHCR's bearer-token flow (HTTP 200).
-- Runpod registry credential: registered as `ghcr.io/xzxuuu/puzzlegpu` with id
-  `cmu1d9seg002q14mi20thbc7o`; its password remains write-only in Runpod.
-- Acceptance launch attempt: Runpod returned HTTP 402 (`Your account balance is
-  too low to rent a pod`) before funding and created no resource.
+## Stop conditions
 
-### Funded acceptance result (2026-09-14)
+Stop instead of continuing when:
 
-- Sanitized acceptance image digest:
-  `ghcr.io/xzxuuu/puzzlegpu@sha256:ebba0e84a1c6ac495801ea90ef4486c1ae085faf5b661d0817febe3313d63843`
-- Diagnostic image build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34861634696>
-- Test configuration: one Community RTX 3080 Ti, CUDA host version 13.0,
-  `$0.18/hour`, 10 GB ephemeral disk, no persistent/network volume, SSH, or
-  Jupyter.
-- The HTTP-proxied acceptance result was `FAIL exit=2`. GPU discovery succeeded
-  (`NVIDIA GeForce RTX 3080 Ti`, 12,288 MiB, driver 580.95.05), but the first
-  negative-fixture CUDA run failed with `cudaSetDevice: unknown error`.
-- Every created Pod was deleted immediately after evidence collection and a
-  final Pod listing returned `{"pods":[]}`. The short diagnostic runs remained
-  well below the `$0.09` 30-minute ceiling.
-- A compatible Community RTX 3090 control was quoted at `$0.22/hour`, but both
-  create requests lost the LOW-availability capacity race and created no Pod.
-- A subsequent Secure RTX A4000 retry passed the complete physical CUDA
-  acceptance suite; see the promoted configuration below. Retain the Community
-  RTX 3080 Ti failure as a host-selection warning.
+- live GPU, image digest, CUDA, manifest, or price differs from the launch record;
+- status is incomplete, ciphertext hash differs, decryption fails, or audits differ;
+- completed-shard throughput is below 12 million orders/second without explanation;
+- the checksum-valid ratio is materially far from 1/16;
+- spend projects above `$3`, a shard repeatedly restarts, or the Pod is allocated
+  without useful progress for five minutes.
 
-### Promoted Runpod configuration (2026-09-14)
-
-- Runtime image:
-  `ghcr.io/xzxuuu/puzzlegpu@sha256:08d36a2f106b9cc152636f6c2a676ee76bfc84b4f34698f43ba284a39d3e24fa`
-- Acceptance image:
-  `ghcr.io/xzxuuu/puzzlegpu@sha256:ebba0e84a1c6ac495801ea90ef4486c1ae085faf5b661d0817febe3313d63843`
-- Verified GPU: Secure `NVIDIA RTX A4000`, compute capability 8.6, 16,376 MiB,
-  CUDA host version 13.0, driver 580.126.20, data center `EUR-IS-1`.
-- Verified price at launch: `$0.25/hour`.
-- External verification: the Runpod HTTP proxy returned exactly `PASS`.
-- Acceptance timing: started `2026-09-14T15:30:19Z`; finished
-  `2026-09-14T15:31:13Z` (54 seconds of suite runtime).
-- The Pod was deleted immediately afterward and the final account listing was
-  `{"pods":[]}`. Including image cold-start, the roughly 2.5-minute Pod lifetime
-  was approximately `$0.011` at the quoted rate.
-
-The subsequent architecture-specific GPU tournament supersedes this A4000-only
-baseline. See [BENCHMARKS.md](BENCHMARKS.md): the measured production choice is
-Secure L40S (`sm_89`), with Secure A40 (`sm_86`) as the fallback. Use the normal
-runtime rather than a benchmark/acceptance image, estimate the complete plan,
-configure durable private receipts, enforce a hard cost ceiling, and delete the
-Pod immediately after copying and auditing the receipts.
+See [BENCHMARKS.md](BENCHMARKS.md) for tournament and tuning evidence.

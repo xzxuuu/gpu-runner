@@ -13,18 +13,20 @@ and re-derived with the Python CPU implementation before it is written to a rece
 ## Readiness
 
 The 2026-09-10 repair fixes the planted-witness acceptance gate and removes repeated
-full-manifest loading from cloud shards. All 34 host tests pass. The exact literal
+full-manifest loading from cloud shards. All 35 host tests pass. The exact literal
 model exporter is available as `scripts/export_literal_manifest.py`; see
 [Literal datasets](docs/LITERAL_DATASETS.md). The optimized `sm_89` image has passed
-physical CUDA acceptance on a Secure NVIDIA L40S, and the representative benchmark
-measured 12,926,980 orders/second. See [Runpod GPU benchmarks](runpod/BENCHMARKS.md)
+physical CUDA acceptance on a Secure NVIDIA L40S. Launch-parameter tuning raised the
+representative median to 15,879,754 orders/second, and the encrypted production
+canary completed 100,154,880 orders in seven worker seconds. See
+[Runpod GPU benchmarks](runpod/BENCHMARKS.md)
 for immutable image digests, measurements, pricing, and teardown evidence.
 
 The orchestration, schemas, source-integrity checks, CPU crypto reference, artifact
 bundling, cloud-storage adapters, retry semantics, and host side of the vendored
-native crypto have been tested locally. The local host is Apple Silicon and has no
-NVIDIA driver, `nvcc`, or Docker, so the CUDA translation unit has not yet been
-compiled or executed on this machine.
+native crypto have been tested locally. CUDA compilation and execution are verified
+remotely on the exact digest selected for production; the local Apple Silicon host
+still has no NVIDIA driver, `nvcc`, or Docker.
 
 Do not start a large paid run until all three NVIDIA acceptance gates pass:
 
@@ -119,9 +121,10 @@ docker run --rm --gpus all \
   puzzlegpu:portable
 ```
 
-The gate runs four independent host crypto vectors, a planted GPU match, a complete
-GPU negative, a complete CPU negative, exact coverage auditing, and CPU/GPU checksum
-count comparison. It does not expose the planted mnemonic in normal runner logs.
+The gate runs four independent host crypto vectors, ordinary and boundary-crossing
+planted GPU matches, a complete GPU negative, a complete CPU negative, exact coverage
+auditing, and CPU/GPU checksum count comparison. It does not expose planted mnemonics
+in normal runner logs.
 
 ## Run a search
 

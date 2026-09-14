@@ -82,6 +82,42 @@ not worth 75.6 additional minutes when the possible reward is nearly $20,000.
 Do not use Community hosts for the real inputs: two different Community GPU types
 failed CUDA device initialization, and a matching receipt is private-key-equivalent.
 
-The exact `sm_89` runtime has now passed acceptance on the selected L40S. Estimate
-both prepared branches using 12,926,980 orders/second. Before starting the real
-run, configure durable private receipt handling and retain a hard teardown guard.
+The exact `sm_89` runtime passed acceptance on the selected L40S. The original
+tournament rate below is superseded by the tuned launch geometry and encrypted
+production canary documented next.
+
+## Launch-parameter tuning and production promotion
+
+The exact L40S runtime was tested across nine launch geometries, three trials per
+geometry, with identical counters in every trial:
+
+| Setting | Median seconds | Median orders/s |
+| --- | ---: | ---: |
+| 16 tasks / 1,048,576 | 7.66846 | 13,060,625 |
+| 16 tasks / 4,194,304 | 6.59976 | 15,175,534 |
+| 16 tasks / 8,388,608 | 6.41855 | 15,603,973 |
+| 64 tasks / 1,048,576 | 7.79319 | 12,851,590 |
+| 64 tasks / 4,194,304 | 6.51341 | 15,376,720 |
+| **64 tasks / 8,388,608** | **6.30708** | **15,879,754** |
+| 256 tasks / 1,048,576 | 7.71767 | 12,977,347 |
+| 256 tasks / 4,194,304 | 6.49848 | 15,412,047 |
+| 256 tasks / 8,388,608 | 6.90762 | 14,499,196 |
+
+The promoted 64/8M setting is about 21.6% faster than conservative 16/1M in the
+same run. The 256/8M trials were less stable, so that geometry was not selected.
+
+Final acceptance overlay:
+`ghcr.io/xzxuuu/puzzlegpu@sha256:80b3bc98e5a45dd74bc27f4b14da9c3b63e4ce65bf7f094a6389ca0e916dd0c9`.
+It passed on a Secure L40S after promotion, including a planted match beyond both
+task-batch and capacity-chunk boundaries.
+
+Final production overlay:
+`ghcr.io/xzxuuu/puzzlegpu@sha256:94a5f6b16e45e66a856965499a76a20e14d1816070e4cb7a218d2c04af31e5b1`.
+Its encrypted synthetic canary completed 100,154,880 orders and 6,169,152
+checksum-valid candidates in seven worker seconds. The CMS bundle was decrypted
+only locally and independently audited as a complete negative.
+
+At the tuned median, the prepared 52,690,176,000-order search projects to about
+55.3 minutes and `$1.01` of idealized L40S compute at `$1.09/hour`. The operator
+ceiling is `$3` to cover cold starts and one interrupted-shard replay; crossing it
+requires stopping and diagnosing rather than silently spending onward.

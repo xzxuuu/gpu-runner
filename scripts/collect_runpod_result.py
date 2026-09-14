@@ -9,6 +9,8 @@ import json
 import os
 import subprocess
 import tarfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path, PurePosixPath
 
@@ -19,10 +21,40 @@ from puzzlegpu.model import Manifest, load_wordlist
 ROOT = Path(__file__).resolve().parents[1]
 
 
+DOWNLOAD_LIMITS = {
+    "status.json": 1 << 20,
+    "summary.json": 1 << 20,
+    "receipts.cms.sha256": 4096,
+    "receipts.cms": 64 << 20,
+}
+
+
 def download(base_url: str, name: str, destination: Path) -> None:
     url = base_url.rstrip("/") + "/" + name
-    with urllib.request.urlopen(url, timeout=30) as response:
-        payload = response.read()
+    request = urllib.request.Request(
+        url,
+        headers={
+            # Runpod's proxy rejects Python's default urllib user agent.
+            "User-Agent": "puzzlegpu-result-collector/1",
+            "Accept": "application/octet-stream, application/json;q=0.9, */*;q=0.1",
+        },
+    )
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                limit = DOWNLOAD_LIMITS[name]
+                payload = response.read(limit + 1)
+            if len(payload) > limit:
+                raise ValueError(f"Runpod result {name} exceeds {limit} bytes")
+            break
+        except (urllib.error.URLError, TimeoutError) as error:
+            last_error = error
+            if attempt == 2:
+                raise
+            time.sleep(1 << attempt)
+    else:  # pragma: no cover - loop either succeeds or raises
+        raise RuntimeError(f"failed to download {name}") from last_error
     destination.write_bytes(payload)
 
 

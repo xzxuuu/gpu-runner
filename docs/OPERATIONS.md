@@ -49,15 +49,16 @@ puzzlegpu run-cuda manifest.json \
   --plan plan \
   --receipts receipts \
   --device 0 \
-  --batch-tasks 16 \
-  --capacity 1048576 \
+  --batch-tasks 64 \
+  --capacity 8388608 \
   --success-on-no-match
 ```
 
 `capacity` controls the maximum compacted checksum-valid candidates and the raw
 enumeration chunk. Approximate device buffers are `64 * capacity` bytes for seeds plus
-candidate structs and small control buffers. One million is intentionally conservative
-on all supported rental GPUs.
+candidate structs and small control buffers. One million is the conservative portable
+default. Physical L40S tuning promoted 8,388,608 with 64 batch tasks; retain the
+smaller default for an unmeasured GPU until acceptance and a parameter sweep pass.
 
 `batch-tasks` groups tasks with the same factorial size. More tasks amortize launches;
 capacity still bounds raw chunks, so increasing it mainly affects descriptor batching
