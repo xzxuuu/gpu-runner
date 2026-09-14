@@ -20,7 +20,7 @@ if /opt/puzzlegpu/scripts/acceptance.sh "$result_dir/run" \
 else
   status=$?
   printf 'FAIL exit=%s\n' "$status" | tee "$result_dir/RESULT" "$public_dir/RESULT"
-  grep '^PUZZLEGPU_ACCEPTANCE_FAILED ' "$result_dir/acceptance.err" \
+  grep -E '^(ERROR:|PUZZLEGPU_ACCEPTANCE_FAILED )' "$result_dir/acceptance.err" \
     > "$public_dir/diagnostic.txt" || true
 fi
 
