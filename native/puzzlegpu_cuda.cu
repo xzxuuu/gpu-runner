@@ -70,6 +70,19 @@ struct BatchFile {
     std::vector<HostTask> tasks;
 };
 
+struct RailPair {
+    uint32_t video_index;
+    uint16_t blog_mask;
+};
+
+struct RailFile {
+    std::string model_id;
+    std::array<uint8_t, 20> target{};
+    std::vector<uint16_t> blogs;
+    std::vector<uint16_t> videos;
+    std::vector<RailPair> pairs;
+};
+
 void cuda_check(cudaError_t status, const char* operation) {
     if (status != cudaSuccess) {
         throw std::runtime_error(std::string(operation) + ": " + cudaGetErrorString(status));
@@ -204,6 +217,66 @@ BatchFile load_batch(const std::string& path) {
     return batch;
 }
 
+RailFile load_rail(const std::string& path) {
+    std::ifstream input(path);
+    if (!input) throw std::runtime_error("cannot open rail file: " + path);
+    RailFile rail;
+    std::string line;
+    size_t line_number = 0;
+    uint64_t blog_count = 0, video_count = 0, pair_count = 0;
+    while (std::getline(input, line)) {
+        ++line_number;
+        if (line.empty()) continue;
+        const std::vector<std::string> fields = split(line, '\t');
+        if (line_number == 1) {
+            if (fields.size() != 7 || fields[0] != "PGRAIL" || fields[1] != "1") {
+                throw std::runtime_error("invalid PGRAIL header");
+            }
+            rail.model_id = fields[2];
+            rail.target = parse_address(fields[3]);
+            blog_count = parse_u64(fields[4], "blog count");
+            video_count = parse_u64(fields[5], "video count");
+            pair_count = parse_u64(fields[6], "pair count");
+            continue;
+        }
+        if (fields.size() == 2 && fields[0] == "BLOG") {
+            const auto values = parse_u16_csv(fields[1]);
+            if (values.size() != 6) throw std::runtime_error("rail blog row must have six words");
+            if (std::any_of(values.begin(), values.end(), [](uint16_t value) { return value >= 2048u; })) {
+                throw std::runtime_error("rail blog word index out of range");
+            }
+            rail.blogs.insert(rail.blogs.end(), values.begin(), values.end());
+        } else if (fields.size() == 2 && fields[0] == "VIDEO") {
+            const auto values = parse_u16_csv(fields[1]);
+            if (values.size() != 6) throw std::runtime_error("rail video row must have six words");
+            if (std::any_of(values.begin(), values.end(), [](uint16_t value) { return value >= 2048u; })) {
+                throw std::runtime_error("rail video word index out of range");
+            }
+            rail.videos.insert(rail.videos.end(), values.begin(), values.end());
+        } else if (fields.size() == 3 && fields[0] == "PAIR") {
+            const uint64_t video = parse_u64(fields[1], "rail pair video index");
+            const uint64_t mask = parse_u64(fields[2], "rail pair blog mask");
+            if (video >= video_count || mask > 0xfffu || __builtin_popcount(mask) != 6) {
+                throw std::runtime_error("invalid rail pair at line " + std::to_string(line_number));
+            }
+            rail.pairs.push_back({static_cast<uint32_t>(video), static_cast<uint16_t>(mask)});
+        } else {
+            throw std::runtime_error("invalid rail record at line " + std::to_string(line_number));
+        }
+    }
+    if (rail.model_id.empty() || rail.blogs.size() != blog_count * 6 ||
+        rail.videos.size() != video_count * 6 || rail.pairs.size() != pair_count) {
+        throw std::runtime_error("rail record counts disagree with header");
+    }
+    if (blog_count == 0 || video_count == 0 || pair_count == 0 ||
+        blog_count > std::numeric_limits<uint32_t>::max() ||
+        video_count > std::numeric_limits<uint32_t>::max() ||
+        pair_count > std::numeric_limits<uint32_t>::max()) {
+        throw std::runtime_error("rail dimensions out of range");
+    }
+    return rail;
+}
+
 __device__ __forceinline__ bool checksum_entropy(
     const uint16_t ids[kWords], uint8_t entropy[16]) {
     uint8_t packed[17] = {0};
@@ -280,6 +353,43 @@ __global__ void enumerate_and_compact(
         for (int index = 0; index < 16; ++index) output[slot].entropy[index] = entropy[index];
         output[slot].task_slot = task_slot;
         output[slot].rank = global % raw_permutations;
+    }
+}
+
+__global__ void enumerate_rail_and_compact(
+    const uint16_t* blogs,
+    const uint16_t* videos,
+    const RailPair* pairs,
+    uint32_t pair_count,
+    uint64_t global_begin,
+    uint64_t global_count,
+    Candidate* output,
+    uint32_t output_capacity,
+    unsigned int* valid_count) {
+    const uint64_t first = static_cast<uint64_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+    const uint64_t stride = static_cast<uint64_t>(gridDim.x) * blockDim.x;
+    for (uint64_t offset = first; offset < global_count; offset += stride) {
+        const uint64_t ordinal = global_begin + offset;
+        const uint64_t blog_index = ordinal / pair_count;
+        const RailPair pair = pairs[ordinal % pair_count];
+        uint16_t words[kWords];
+        int blog_position = 0, video_position = 0;
+#pragma unroll
+        for (int position = 0; position < kWords; ++position) {
+            if ((pair.blog_mask & static_cast<uint16_t>(1u << position)) != 0u) {
+                words[position] = blogs[blog_index * 6u + blog_position++];
+            } else {
+                words[position] = videos[static_cast<uint64_t>(pair.video_index) * 6u + video_position++];
+            }
+        }
+        uint8_t entropy[16];
+        if (!checksum_entropy(words, entropy)) continue;
+        const uint32_t slot = atomicAdd(valid_count, 1u);
+        if (slot >= output_capacity) continue;
+#pragma unroll
+        for (int index = 0; index < 16; ++index) output[slot].entropy[index] = entropy[index];
+        output[slot].task_slot = 0;
+        output[slot].rank = ordinal;
     }
 }
 
@@ -468,11 +578,120 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
     return 1;
 }
 
+int run_rail(
+    const RailFile& input, uint64_t start, uint64_t stop, int device, uint32_t capacity) {
+    if (stop <= start) throw std::runtime_error("rail range must be positive");
+    if (input.pairs.empty() || input.blogs.size() % 6 != 0) {
+        throw std::runtime_error("invalid rail dimensions");
+    }
+    const uint64_t blog_count = input.blogs.size() / 6;
+    if (blog_count > std::numeric_limits<uint64_t>::max() / input.pairs.size()) {
+        throw std::runtime_error("rail total overflow");
+    }
+    const uint64_t total = blog_count * input.pairs.size();
+    if (stop > total) throw std::runtime_error("rail stop exceeds model total");
+
+    cuda_check(cudaSetDevice(device), "cudaSetDevice");
+    cudaDeviceProp properties{};
+    cuda_check(cudaGetDeviceProperties(&properties, device), "cudaGetDeviceProperties");
+    std::cerr << "GPU " << device << ": " << properties.name << " sm_"
+              << properties.major << properties.minor << "\n";
+
+    uint16_t* device_blogs = nullptr;
+    uint16_t* device_videos = nullptr;
+    RailPair* device_pairs = nullptr;
+    uint8_t* device_target = nullptr;
+    Candidate* device_candidates = nullptr;
+    uint8_t* device_seeds = nullptr;
+    unsigned int* device_valid = nullptr;
+    DeviceMatch* device_match = nullptr;
+    cuda_check(cudaMalloc(&device_blogs, input.blogs.size() * sizeof(uint16_t)), "cudaMalloc rail blogs");
+    cuda_check(cudaMalloc(&device_videos, input.videos.size() * sizeof(uint16_t)), "cudaMalloc rail videos");
+    cuda_check(cudaMalloc(&device_pairs, input.pairs.size() * sizeof(RailPair)), "cudaMalloc rail pairs");
+    cuda_check(cudaMalloc(&device_target, 20), "cudaMalloc rail target");
+    cuda_check(cudaMalloc(&device_candidates, sizeof(Candidate) * capacity), "cudaMalloc rail candidates");
+    cuda_check(cudaMalloc(&device_seeds, static_cast<size_t>(capacity) * 64u), "cudaMalloc rail seeds");
+    cuda_check(cudaMalloc(&device_valid, sizeof(unsigned int)), "cudaMalloc rail valid count");
+    cuda_check(cudaMalloc(&device_match, sizeof(DeviceMatch)), "cudaMalloc rail match");
+    cuda_check(cudaMemcpy(device_blogs, input.blogs.data(), input.blogs.size() * sizeof(uint16_t), cudaMemcpyHostToDevice), "upload rail blogs");
+    cuda_check(cudaMemcpy(device_videos, input.videos.data(), input.videos.size() * sizeof(uint16_t), cudaMemcpyHostToDevice), "upload rail videos");
+    cuda_check(cudaMemcpy(device_pairs, input.pairs.data(), input.pairs.size() * sizeof(RailPair), cudaMemcpyHostToDevice), "upload rail pairs");
+    cuda_check(cudaMemcpy(device_target, input.target.data(), 20, cudaMemcpyHostToDevice), "upload rail target");
+
+    uint64_t total_valid = 0;
+    uint64_t processed = 0;
+    DeviceMatch match{};
+    bool found = false;
+    const auto started = std::chrono::steady_clock::now();
+    for (uint64_t chunk_begin = start; chunk_begin < stop && !found;) {
+        const uint64_t chunk_count = std::min<uint64_t>(capacity, stop - chunk_begin);
+        cuda_check(cudaMemset(device_valid, 0, sizeof(unsigned int)), "reset rail valid count");
+        cuda_check(cudaMemset(device_match, 0, sizeof(DeviceMatch)), "reset rail match");
+        const uint32_t blocks = static_cast<uint32_t>(std::min<uint64_t>(
+            65535ull, std::max<uint64_t>(1ull, (chunk_count + 255ull) / 256ull)));
+        enumerate_rail_and_compact<<<blocks, 256>>>(
+            device_blogs, device_videos, device_pairs,
+            static_cast<uint32_t>(input.pairs.size()), chunk_begin, chunk_count,
+            device_candidates, capacity, device_valid);
+        cuda_check(cudaGetLastError(), "launch enumerate_rail_and_compact");
+        cuda_check(cudaDeviceSynchronize(), "enumerate_rail_and_compact sync");
+        unsigned int valid_count = 0;
+        cuda_check(cudaMemcpy(&valid_count, device_valid, sizeof(valid_count), cudaMemcpyDeviceToHost), "read rail valid count");
+        if (valid_count > capacity) throw std::runtime_error("rail compaction overflow invariant failed");
+        if (valid_count > 0) {
+            const uint32_t crypto_blocks = std::min<uint32_t>(
+                65535u, std::max<uint32_t>(1u, (valid_count + kThreads - 1) / kThreads));
+            derive_seeds<<<crypto_blocks, kThreads>>>(device_candidates, valid_count, device_seeds);
+            cuda_check(cudaGetLastError(), "launch rail derive_seeds");
+            derive_and_compare<<<crypto_blocks, kThreads>>>(
+                device_candidates, device_seeds, valid_count, device_target, device_match);
+            cuda_check(cudaGetLastError(), "launch rail derive_and_compare");
+            cuda_check(cudaDeviceSynchronize(), "rail crypto sync");
+            cuda_check(cudaMemcpy(&match, device_match, sizeof(match), cudaMemcpyDeviceToHost), "read rail match");
+            found = match.found != 0;
+            cuda_check(cudaMemset(device_seeds, 0, static_cast<size_t>(valid_count) * 64u), "scrub rail seeds");
+            cuda_check(cudaMemset(device_candidates, 0, static_cast<size_t>(valid_count) * sizeof(Candidate)), "scrub rail candidates");
+        }
+        total_valid += valid_count;
+        processed += chunk_count;
+        chunk_begin += chunk_count;
+    }
+
+    cuda_check(cudaMemset(device_match, 0, sizeof(DeviceMatch)), "scrub rail match");
+    cuda_check(cudaMemset(device_seeds, 0, static_cast<size_t>(capacity) * 64u), "scrub complete rail seed buffer");
+    cuda_check(cudaMemset(device_candidates, 0, static_cast<size_t>(capacity) * sizeof(Candidate)), "scrub complete rail candidate buffer");
+    cuda_check(cudaMemset(device_target, 0, 20), "scrub rail target");
+    cudaFree(device_match);
+    cudaFree(device_valid);
+    cudaFree(device_seeds);
+    cudaFree(device_candidates);
+    cudaFree(device_target);
+    cudaFree(device_pairs);
+    cudaFree(device_videos);
+    cudaFree(device_blogs);
+
+    const double elapsed = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - started).count();
+    const uint64_t enumerated = processed;
+    if (found) {
+        std::cout << "MATCH\trail\t" << match.rank << "\t"
+                  << hex(match.entropy, 16) << "\t" << hex(match.address, 20) << "\n";
+        std::cout << "RESULT\tmatch\t" << enumerated << "\t" << total_valid
+                  << "\t" << elapsed << "\n";
+        return 0;
+    }
+    std::cout << "RESULT\tno_match\t" << enumerated << "\t" << total_valid
+              << "\t" << elapsed << "\n";
+    return 1;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     try {
         std::string batch_path;
+        std::string rail_path;
+        uint64_t rail_start = 0, rail_stop = 0;
         int device = 0;
         uint32_t batch_tasks = 16;
         uint32_t capacity = 1u << 20;
@@ -480,6 +699,9 @@ int main(int argc, char** argv) {
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
             if (argument == "--batch" && index + 1 < argc) batch_path = argv[++index];
+            else if (argument == "--rail" && index + 1 < argc) rail_path = argv[++index];
+            else if (argument == "--start" && index + 1 < argc) rail_start = parse_u64(argv[++index], "start");
+            else if (argument == "--stop" && index + 1 < argc) rail_stop = parse_u64(argv[++index], "stop");
             else if (argument == "--device" && index + 1 < argc) {
                 const uint64_t value = parse_u64(argv[++index], "device");
                 if (value > static_cast<uint64_t>(std::numeric_limits<int>::max())) {
@@ -507,8 +729,10 @@ int main(int argc, char** argv) {
             std::cout << "SELFTEST OK\n";
             return 0;
         }
-        if (batch_path.empty()) throw std::runtime_error("--batch is required");
+        if (!batch_path.empty() && !rail_path.empty()) throw std::runtime_error("--batch and --rail are mutually exclusive");
         if (batch_tasks == 0 || capacity == 0) throw std::runtime_error("batch sizing must be positive");
+        if (!rail_path.empty()) return run_rail(load_rail(rail_path), rail_start, rail_stop, device, capacity);
+        if (batch_path.empty()) throw std::runtime_error("--batch or --rail is required");
         return run(load_batch(batch_path), device, batch_tasks, capacity);
     } catch (const std::exception& error) {
         // The Batch renderer guarantees one task per GPU VM. Destroying this

@@ -132,3 +132,97 @@ def run_native(
         stdout=completed.stdout,
         stderr=completed.stderr,
     )
+
+
+def run_native_rail(
+    binary: Path,
+    rail_path: Path,
+    *,
+    start: int,
+    stop: int,
+    device: int,
+    capacity: int,
+) -> NativeResult:
+    """Run one ordered-rail interval and strictly parse its native protocol."""
+    command = [
+        str(binary),
+        "--rail",
+        str(rail_path),
+        "--start",
+        str(start),
+        "--stop",
+        str(stop),
+        "--device",
+        str(device),
+        "--capacity",
+        str(capacity),
+    ]
+
+    def disable_core_dumps() -> None:
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+    completed = subprocess.run(
+        command,
+        text=True,
+        capture_output=True,
+        check=False,
+        preexec_fn=disable_core_dumps,
+    )
+    if completed.returncode not in {0, 1}:
+        raise RuntimeError(
+            f"native rail engine failed with exit {completed.returncode}:\n{completed.stderr}"
+        )
+    result_line: list[str] | None = None
+    matches: list[dict[str, str | int]] = []
+    for line in completed.stdout.splitlines():
+        fields = line.split("\t")
+        if fields[0] == "MATCH":
+            if result_line is not None or len(fields) != 5 or fields[1] != "rail":
+                raise RuntimeError("native rail engine emitted malformed MATCH record")
+            if not re.fullmatch(r"(?:0|[1-9][0-9]*)", fields[2]):
+                raise RuntimeError("native rail engine emitted invalid ordinal")
+            if not re.fullmatch(r"[0-9a-f]{32}", fields[3]):
+                raise RuntimeError("native rail engine emitted invalid entropy")
+            if not re.fullmatch(r"[0-9a-f]{40}", fields[4]):
+                raise RuntimeError("native rail engine emitted invalid address")
+            matches.append(
+                {
+                    "ordinal": int(fields[2]),
+                    "entropy": fields[3],
+                    "address": "0x" + fields[4],
+                }
+            )
+        elif fields[0] == "RESULT":
+            if len(fields) != 5 or result_line is not None:
+                raise RuntimeError("native rail engine emitted malformed RESULT record")
+            result_line = fields
+        elif line:
+            raise RuntimeError("native rail engine emitted unexpected stdout")
+    if result_line is None or result_line[1] not in {"match", "no_match"}:
+        raise RuntimeError("native rail engine emitted no valid RESULT")
+    status = result_line[1]
+    if len(matches) > 1 or (status == "match") != bool(matches):
+        raise RuntimeError("native rail status and match records disagree")
+    if (completed.returncode == 0) != (status == "match"):
+        raise RuntimeError("native rail exit code and status disagree")
+    if not all(re.fullmatch(r"(?:0|[1-9][0-9]*)", value) for value in result_line[2:4]):
+        raise RuntimeError("native rail engine emitted invalid counters")
+    elapsed = float(result_line[4])
+    enumerated, checksum_valid = int(result_line[2]), int(result_line[3])
+    if not math.isfinite(elapsed) or elapsed < 0 or not 0 <= checksum_valid <= enumerated:
+        raise RuntimeError("native rail engine emitted impossible metrics")
+    if enumerated > stop - start:
+        raise RuntimeError("native rail engine exceeded requested interval")
+    if status == "no_match" and enumerated != stop - start:
+        raise RuntimeError("native rail no-match did not cover its complete interval")
+    if matches and not start <= int(matches[0]["ordinal"]) < start + enumerated:
+        raise RuntimeError("native rail match falls outside processed coverage")
+    return NativeResult(
+        status=status,
+        enumerated=enumerated,
+        checksum_valid=checksum_valid,
+        elapsed_seconds=elapsed,
+        matches=tuple(matches),
+        stdout=completed.stdout,
+        stderr=completed.stderr,
+    )

@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 from puzzlegpu.audit import audit_receipts
 from puzzlegpu.cli import load_shards
 from puzzlegpu.model import Manifest, load_wordlist
+from puzzlegpu.rail_runner import audit as audit_rail
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,42 +111,67 @@ def collect(base_url: str, key: Path, job: Path, output: Path) -> dict[str, obje
     archive_path = output / "receipts.tar"
     subprocess.run(
         [
-            "openssl", "cms", "-decrypt", "-binary", "-inform", "DER",
-            "-in", str(encrypted), "-inkey", str(key), "-out", str(archive_path),
+            "openssl",
+            "cms",
+            "-decrypt",
+            "-binary",
+            "-inform",
+            "DER",
+            "-in",
+            str(encrypted),
+            "-inkey",
+            str(key),
+            "-out",
+            str(archive_path),
         ],
         check=True,
     )
     receipts = output / "receipts"
     safe_extract_receipts(archive_path, receipts)
     archive_path.unlink()
-    wordlist_path = ROOT / "assets/bip39-english.txt"
-    manifest = Manifest.load(job / "manifest.json", wordlist_path)
-    shards = load_shards(job / "plan", manifest)
-    audit = audit_receipts(
-        manifest, shards, receipts, wordlist=load_wordlist(wordlist_path)
-    )
-    if audit.pending_shards:
-        raise ValueError(f"independent audit has {audit.pending_shards} pending shards")
-    if (
-        summary.get("completed_shards") != audit.completed_shards
-        or summary.get("enumerated") != audit.enumerated
-        or summary.get("checksum_valid") != audit.checksum_valid
-        or summary.get("match_count") != audit.matches
-    ):
-        raise ValueError("sanitized summary disagrees with independently audited receipts")
-    report = {
-        "status": "verified",
-        "outcome": summary["status"],
-        "manifest_id": manifest.manifest_id,
-        "completed_shards": audit.completed_shards,
-        "enumerated": audit.enumerated,
-        "checksum_valid": audit.checksum_valid,
-        "matches": audit.matches,
-        "encrypted_sha256": actual_ciphertext,
-    }
-    (output / "verification.json").write_text(
-        json.dumps(report, sort_keys=True, indent=2) + "\n"
-    )
+    if (job / "plan.json").exists():
+        rail_audit = audit_rail(job, receipts)
+        if rail_audit["pending_shards"] and rail_audit["status"] != "match":
+            raise ValueError(f"independent audit has {rail_audit['pending_shards']} pending shards")
+        comparable = ("completed_shards", "enumerated", "checksum_valid", "match_count")
+        if any(summary.get(key) != rail_audit[key] for key in comparable):
+            raise ValueError("sanitized summary disagrees with ordered-rail audit")
+        report = {
+            "status": "verified",
+            "outcome": rail_audit["status"],
+            "plan_id": rail_audit["plan_id"],
+            "model_id": rail_audit["model_id"],
+            "completed_shards": rail_audit["completed_shards"],
+            "enumerated": rail_audit["enumerated"],
+            "checksum_valid": rail_audit["checksum_valid"],
+            "matches": rail_audit["match_count"],
+            "encrypted_sha256": actual_ciphertext,
+        }
+    else:
+        wordlist_path = ROOT / "assets/bip39-english.txt"
+        manifest = Manifest.load(job / "manifest.json", wordlist_path)
+        shards = load_shards(job / "plan", manifest)
+        audit = audit_receipts(manifest, shards, receipts, wordlist=load_wordlist(wordlist_path))
+        if audit.pending_shards:
+            raise ValueError(f"independent audit has {audit.pending_shards} pending shards")
+        if (
+            summary.get("completed_shards") != audit.completed_shards
+            or summary.get("enumerated") != audit.enumerated
+            or summary.get("checksum_valid") != audit.checksum_valid
+            or summary.get("match_count") != audit.matches
+        ):
+            raise ValueError("sanitized summary disagrees with independently audited receipts")
+        report = {
+            "status": "verified",
+            "outcome": summary["status"],
+            "manifest_id": manifest.manifest_id,
+            "completed_shards": audit.completed_shards,
+            "enumerated": audit.enumerated,
+            "checksum_valid": audit.checksum_valid,
+            "matches": audit.matches,
+            "encrypted_sha256": actual_ciphertext,
+        }
+    (output / "verification.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     return report
 
 

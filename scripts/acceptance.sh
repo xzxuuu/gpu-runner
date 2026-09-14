@@ -74,3 +74,33 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --receipts "$work_dir/cuda-planted-boundary"
 
 "$python_bin" "$runner_root/scripts/verify_acceptance.py" "$work_dir"
+
+# The ordered-rail path has a different ordinal decoder from permutation tasks.
+# Its planted hit is beyond the first 1,048,576-candidate capacity chunk.
+"$python_bin" "$runner_root/scripts/create_rail_acceptance_fixture.py" \
+  "$work_dir/rail-fixture"
+set +e
+"$native_bin" --rail "$work_dir/rail-fixture/rail.tsv" \
+  --start 0 --stop 1500000 --capacity 1048576 \
+  > "$work_dir/rail-native.out" 2> "$work_dir/rail-native.err"
+rail_status=$?
+set -e
+if [[ $rail_status -ne 0 ]]; then
+  cat "$work_dir/rail-native.err" >&2
+  exit "$rail_status"
+fi
+set +e
+"$native_bin" --rail "$work_dir/rail-fixture/rail.tsv" \
+  --start 0 --stop 100000 --capacity 1048576 \
+  > "$work_dir/rail-negative.out" 2> "$work_dir/rail-negative.err"
+rail_negative_status=$?
+set -e
+if [[ $rail_negative_status -ne 1 ]]; then
+  cat "$work_dir/rail-negative.err" >&2
+  printf 'ordered-rail negative acceptance returned exit %s, expected 1\n' \
+    "$rail_negative_status" >&2
+  exit 1
+fi
+"$python_bin" "$runner_root/scripts/verify_rail_acceptance.py" \
+  "$work_dir/rail-fixture" "$work_dir/rail-native.out" \
+  "$work_dir/rail-negative.out"

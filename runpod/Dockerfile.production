@@ -8,9 +8,13 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && mkdir -p /opt/puzzlegpu/jobs /work/run \
     && chown -R puzzlegpu:puzzlegpu /opt/puzzlegpu/jobs /work
 COPY scripts/summarize_receipts.py /opt/puzzlegpu/scripts/summarize_receipts.py
+COPY scripts/export_ordered_rail.py /opt/puzzlegpu/scripts/export_ordered_rail.py
+COPY scripts/run_ordered_rail.py /opt/puzzlegpu/scripts/run_ordered_rail.py
 COPY runpod/production-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-production
 COPY runpod/receipt-recipient.pem /opt/puzzlegpu/receipt-recipient.pem
 RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
+        /opt/puzzlegpu/scripts/export_ordered_rail.py \
+        /opt/puzzlegpu/scripts/run_ordered_rail.py \
         /usr/local/bin/puzzlegpu-runpod-production \
     && chmod 0444 /opt/puzzlegpu/receipt-recipient.pem
 
@@ -19,7 +23,9 @@ RUN python3 /opt/puzzlegpu/scripts/export_literal_manifest.py \
       --branch base --output /opt/puzzlegpu/jobs/base --target-orders 10000000000 \
     && python3 /opt/puzzlegpu/scripts/export_literal_manifest.py \
       --branch assurance-addition --output /opt/puzzlegpu/jobs/assurance-addition \
-      --target-orders 10000000000
+      --target-orders 10000000000 \
+    && python3 /opt/puzzlegpu/scripts/export_ordered_rail.py \
+      /opt/puzzlegpu/jobs/ordered-rail --shards 8
 
 EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/puzzlegpu-runpod-production"]
