@@ -15,8 +15,10 @@ and re-derived with the Python CPU implementation before it is written to a rece
 The 2026-09-10 repair fixes the planted-witness acceptance gate and removes repeated
 full-manifest loading from cloud shards. All 34 host tests pass. The exact literal
 model exporter is available as `scripts/export_literal_manifest.py`; see
-[Literal datasets](docs/LITERAL_DATASETS.md). Physical CUDA validation and a measured
-GPU rate are still required before production.
+[Literal datasets](docs/LITERAL_DATASETS.md). The optimized `sm_89` image has passed
+physical CUDA acceptance on a Secure NVIDIA L40S, and the representative benchmark
+measured 12,926,980 orders/second. See [Runpod GPU benchmarks](runpod/BENCHMARKS.md)
+for immutable image digests, measurements, pricing, and teardown evidence.
 
 The orchestration, schemas, source-integrity checks, CPU crypto reference, artifact
 bundling, cloud-storage adapters, retry semantics, and host side of the vendored

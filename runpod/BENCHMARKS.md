@@ -56,6 +56,24 @@ the exhaustive figures, conditional on a match existing in these branches.
 All created benchmark Pods were deleted, and the final Runpod Pod listing was
 `{"pods":[]}`.
 
+## Exact-runtime acceptance
+
+The optimized `sm_89` runtime is pinned at:
+
+`ghcr.io/xzxuuu/puzzlegpu@sha256:2e5a44a98a214643ea6cf0197a1fd40b0e0bccff5fc0a7eba6cced4833a1a5fe`
+
+The acceptance overlay built from that exact digest is pinned at:
+
+`ghcr.io/xzxuuu/puzzlegpu@sha256:5098b82092a4ff3b9e84bec0aaef2456475be4e7c88f22aa6fea854fafc641e2`
+
+Build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34868058231>
+
+On 2026-09-14, the acceptance overlay ran on a Secure NVIDIA L40S in `OC-AU-1`
+with CUDA 13.2, driver 595.91.07, and 46,068 MiB reported VRAM. The sanitized
+public endpoint returned `PASS`. The acceptance workload started at 16:27:25Z and
+finished at 16:27:58Z. The ephemeral Pod was then deleted, and the final Runpod
+Pod listing was `{"pods":[]}`.
+
 ## Decision
 
 Use a Secure L40S with the native `sm_89` runtime for the time-sensitive real run.
@@ -64,6 +82,6 @@ not worth 75.6 additional minutes when the possible reward is nearly $20,000.
 Do not use Community hosts for the real inputs: two different Community GPU types
 failed CUDA device initialization, and a matching receipt is private-key-equivalent.
 
-Before starting the real run, publish and pass acceptance for the exact `sm_89`
-runtime digest, estimate both prepared branches using 12,926,980 orders/second,
-configure durable private receipt handling, and retain a hard teardown guard.
+The exact `sm_89` runtime has now passed acceptance on the selected L40S. Estimate
+both prepared branches using 12,926,980 orders/second. Before starting the real
+run, configure durable private receipt handling and retain a hard teardown guard.
