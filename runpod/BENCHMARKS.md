@@ -1,0 +1,69 @@
+# Runpod GPU benchmark — 2026-09-14
+
+## Method
+
+The benchmark contains no real puzzle inputs. It uses 276 deterministic synthetic
+tasks with the production nine-moving-word geometry, an all-zero negative target,
+and one 100,154,880-order shard. Each architecture-specific image runs the native
+batch three times and publishes only GPU metadata, counters, and timings.
+
+Build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34865370294>
+
+| Architecture | Benchmark image digest |
+| --- | --- |
+| `sm_86` | `ghcr.io/xzxuuu/puzzlegpu@sha256:f805b4546e5a464982874c24a4353f16772cb4972de4f9acc97edc202b82884b` |
+| `sm_89` | `ghcr.io/xzxuuu/puzzlegpu@sha256:c4c941b02970e77b223e54126f91f480b903ab327c5f8a54c39311bfa642d77d` |
+| `sm_120` | `ghcr.io/xzxuuu/puzzlegpu@sha256:12b45284ff9431205a7596cb2893547ed27749eb9bfb2c860c2c12e6d446bc64` |
+
+## Valid measurements
+
+| GPU | Cloud | Price/hour | Trial seconds | Median orders/s | Median wallets/s |
+| --- | --- | ---: | --- | ---: | ---: |
+| NVIDIA A40 | Secure | $0.49 | 16.3503, 16.3672, 16.4357 | 6,119,243 | 376,922 |
+| NVIDIA L40S | Secure | $1.09 | 7.76759, 7.73155, 7.74774 | 12,926,980 | 796,252 |
+
+Both GPUs completed exactly 100,154,880 admissible orders and 6,169,152
+checksum-valid wallet derivations per trial with `no_match`. The L40S measured
+2.1125 times the A40 throughput.
+
+## Full-search projection
+
+The two prepared branches total 52,690,176,000 admissible orders. Projections use
+median native throughput and exclude image cold-start, retries, and receipt I/O.
+
+| GPU | Exhaustive time | Compute cost | Cost / billion orders |
+| --- | ---: | ---: | ---: |
+| Secure A40 | 2.392 hours | $1.172 | $0.02224 |
+| Secure L40S | 1.132 hours | $1.234 | $0.02342 |
+
+The L40S saves 1.260 hours (75.6 minutes) for approximately $0.062 additional
+exhaustive compute cost. If the matching order is uniformly distributed in the
+searched sequence, expected time and compute cost to a hit are approximately half
+the exhaustive figures, conditional on a match existing in these branches.
+
+## Unsuccessful candidates
+
+- Community RTX 4090 (`$0.34/hour`) started the benchmark image but failed before
+  trial 1 with `cudaSetDevice: unknown error`, reproducing the earlier Community
+  RTX 3080 Ti host failure. It produced no throughput measurement.
+- Secure RTX 4090 (`$0.74/hour`) became unavailable between the live catalog read
+  and Pod creation, so no Pod or charge resulted.
+- Secure RTX 5090 (`$0.99/hour`) on a CUDA 12.8 host started the image but failed
+  before trial 1. A retry constrained to CUDA 13.0 never started its container
+  runtime within the five-minute cost guard. It produced no throughput measurement.
+- Secure RTX A4000 and RTX 4000 Ada were unavailable during the tournament.
+
+All created benchmark Pods were deleted, and the final Runpod Pod listing was
+`{"pods":[]}`.
+
+## Decision
+
+Use a Secure L40S with the native `sm_89` runtime for the time-sensitive real run.
+The A40 is the measured cost-minimum fallback, but its $0.062 projected saving is
+not worth 75.6 additional minutes when the possible reward is nearly $20,000.
+Do not use Community hosts for the real inputs: two different Community GPU types
+failed CUDA device initialization, and a matching receipt is private-key-equivalent.
+
+Before starting the real run, publish and pass acceptance for the exact `sm_89`
+runtime digest, estimate both prepared branches using 12,926,980 orders/second,
+configure durable private receipt handling, and retain a hard teardown guard.

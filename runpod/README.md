@@ -108,8 +108,9 @@ Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
   `{"pods":[]}`. Including image cold-start, the roughly 2.5-minute Pod lifetime
   was approximately `$0.011` at the quoted rate.
 
-For the next real run, prefer a Secure RTX A4000 and use the runtime digest—not
-the acceptance image. Keep the same 10 GB ephemeral/no-volume configuration
-unless the planned receipts require durable storage. Estimate the complete plan
-before provisioning, set a hard time/cost ceiling, and delete the Pod immediately
-after copying and auditing the receipts.
+The subsequent architecture-specific GPU tournament supersedes this A4000-only
+baseline. See [BENCHMARKS.md](BENCHMARKS.md): the measured production choice is
+Secure L40S (`sm_89`), with Secure A40 (`sm_86`) as the fallback. Use the normal
+runtime rather than a benchmark/acceptance image, estimate the complete plan,
+configure durable private receipts, enforce a hard cost ceiling, and delete the
+Pod immediately after copying and auditing the receipts.
