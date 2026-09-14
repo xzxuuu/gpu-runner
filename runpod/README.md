@@ -13,6 +13,9 @@ All images are private `linux/amd64` GHCR images. Always launch by digest.
 | final acceptance overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:80b3bc98e5a45dd74bc27f4b14da9c3b63e4ce65bf7f094a6389ca0e916dd0c9` |
 | tuning overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:ca69ae20e34323f4fd4b4dc17b96367091296ccdd97d46febba1b783fc23629f` |
 | final production overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:94a5f6b16e45e66a856965499a76a20e14d1816070e4cb7a218d2c04af31e5b1` |
+| ordered-rail `sm_89` runtime | `ghcr.io/xzxuuu/puzzlegpu@sha256:a3aa57ade269b00bf91d701cf6a2ab66a737222085f88761b7e664a36411aad1` |
+| ordered-rail acceptance overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:1b249b8787cf0d549a34473cc0fe8c2bd67bfb3a742ab8fa98fc9fbdac7997c9` |
+| ordered-rail production overlay | `ghcr.io/xzxuuu/puzzlegpu@sha256:c576fd085240123caaeb342aee48c646878e150b9d302aa12695e8ca77713191` |
 
 The overlay build is GitHub Actions run
 [34871676699](https://github.com/xzxuuu/gpu-runner/actions/runs/34871676699).
@@ -64,6 +67,30 @@ negligible storage. Ciphertext SHA-256 values are
 for base and `a827d26879f1d2f13b9d1563bd8b6e074dcfb8086642e2bcbb7f5b1d07659381`
 for the addition. The final Runpod inventory was empty.
 
+## Completed ordered-rail run (2026-09-14)
+
+The strongest untested neighbor from the assumption lattice—the expanded-blog
+plus expanded-video monotone 6+6 interleaving—was implemented as a dedicated
+compact CUDA ordinal model. This avoids expressing the rail as free permutations
+and therefore avoids paying for candidates outside the stated hypothesis.
+
+The acceptance overlay passed both a checksum-valid planted match beyond the
+1,048,576-candidate capacity boundary and an independently counted 100,000-path
+negative interval on Secure L40S/CUDA 13.0. The production run then completed all
+eight shards in 71 worker seconds:
+
+| Model | Paths | Checksum-valid | Shards | Result |
+| --- | ---: | ---: | ---: | --- |
+| ordered two-sided expanded rail | 807,288,405 | 50,448,661 | 8/8 | verified no match |
+
+The model ID is `rail_06aac737d535dc36aa765780`, the plan ID is
+`railplan_ebb895a2e3a0ce82c4c7a103`, and the encrypted receipt bundle SHA-256 is
+`a283818e3c00258f3d00ff14b0b4c4c84a41aa10f2704586f797c078f0c3d169`.
+Collection plus a second independent local audit agreed exactly. The local result
+is ignored under `work/collected-real-ordered-rail-20260914`. Its Pod and temporary
+volume were deleted; the final Runpod inventory returned zero Pods and zero
+network volumes.
+
 ## Prepared production branches
 
 The production image contains deterministic, build-time generated plans:
@@ -72,6 +99,7 @@ The production image contains deterministic, build-time generated plans:
 | --- | --- | ---: | ---: |
 | `base` | `manifest_4a549ffa135581f453639777` | 36,224,496,000 | 4 |
 | `assurance-addition` | `manifest_e5035e6769564cc48ba2ac18` | 16,465,680,000 | 2 |
+| `ordered-rail` | `railplan_ebb895a2e3a0ce82c4c7a103` | 807,288,405 | 8 |
 
 Run `base` first. Run `assurance-addition` only if base finishes negative.
 At the tuned median of 15,879,754 orders/second, exhaustive native time is about

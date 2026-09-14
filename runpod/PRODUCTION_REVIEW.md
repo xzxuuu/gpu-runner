@@ -39,7 +39,7 @@ The useful findings from `review-2026-09-10` are incorporated:
 | Finding | Current disposition |
 | --- | --- |
 | planted-witness gate could false-pass | fixed; exact task/rank/entropy/mnemonic/address verification |
-| acceptance did not exercise later batches/chunks | fixed; task 20 and raw offset 1,354,254 cross both boundaries |
+| acceptance did not exercise later batches/chunks | fixed; task 20 and checksum-valid rail ordinal 1,354,268 cross boundaries |
 | cloud worker repeatedly loaded full manifest | fixed; worker initializes once and tested resume skips native execution |
 | model alternatives needed evidence bounds | literal retained catalogue is base; assurance-only additions remain separate |
 | circular source-order expansion | tested negative and intentionally excluded |
@@ -50,6 +50,13 @@ Older speculative ideas were not imported merely because they were present in th
 review. In particular, the circular-source-order model had negative evidence, and
 merging assurance additions into the base would delay the higher-priority literal
 coverage.
+
+The later assumption-lattice review identified one materially different, still
+evidence-bounded neighbor: preserve monotone order within both expanded source
+streams while choosing exactly six occurrences from each. It was not safe to map
+that model onto the generic free-permutation engine, so it received a dedicated
+ordinal decoder shared by a Python reference and a compact CUDA representation.
+That model has now completed negative over all 807,288,405 paths.
 
 ## Correctness review
 
@@ -64,6 +71,9 @@ coverage.
   CPU/GPU agreement, audit, and native crypto tests on the selected architecture.
 - The final production image passed the encrypted external collection path and a
   second local audit with exact counters.
+- Ordered-rail acceptance covers a planted checksum-valid hit beyond a capacity
+  boundary plus an exact negative interval. Its production receipts bind model,
+  plan, shard interval, native binary hash, counters, and CPU-verified hit data.
 
 ## Performance and cost review
 
@@ -134,3 +144,9 @@ seconds, and approximate GPU allocation cost was `$1.08`. Both Pods and the
 temporary network volume were deleted; final inventory was empty. This closes the
 execution risk assessed here but does not expand the searched model beyond the two
 evidence-bounded literal branches.
+
+The subsequent ordered two-sided expanded rail also completed on 2026-09-14:
+807,288,405 paths, 50,448,661 checksum-valid derivations, eight of eight shards,
+zero matches, and 71 worker seconds. The encrypted bundle and two local audits
+agreed. Its Pod and temporary volume were deleted, leaving the Runpod inventory
+empty. The assumption lattice now records this cell as a certified negative.
