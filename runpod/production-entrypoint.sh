@@ -32,6 +32,9 @@ case "$branch" in
   literal-repeat-base|literal-repeat-assurance-addition)
     job_dir="/opt/puzzlegpu/jobs/$branch"
     ;;
+  g3-repaired)
+    job_dir="/opt/puzzlegpu/jobs/g3-repaired"
+    ;;
   synthetic-canary)
     job_dir="$private_dir/synthetic-canary"
     python3 /opt/puzzlegpu/scripts/create_benchmark_fixture.py "$job_dir" \

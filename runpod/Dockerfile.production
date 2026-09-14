@@ -14,6 +14,7 @@ COPY scripts/check_completed_runs.py /opt/puzzlegpu/scripts/check_completed_runs
 COPY runs/completed-runs.json /opt/puzzlegpu/runs/completed-runs.json
 COPY plans/literal-repeat-base /opt/puzzlegpu/jobs/literal-repeat-base
 COPY plans/literal-repeat-assurance-addition /opt/puzzlegpu/jobs/literal-repeat-assurance-addition
+COPY plans/g3-repaired /opt/puzzlegpu/jobs/g3-repaired
 COPY runpod/production-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-production
 COPY runpod/receipt-recipient.pem /opt/puzzlegpu/receipt-recipient.pem
 RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
