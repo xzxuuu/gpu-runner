@@ -16,7 +16,7 @@ add_executable(puzzlegpu-cuda puzzlegpu_cuda.cu)
 target_include_directories(puzzlegpu-cuda PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(puzzlegpu-cuda PRIVATE
   $<$<COMPILE_LANGUAGE:CUDA>:-O3>
-  $<$<COMPILE_LANGUAGE:CUDA>:--lineinfo>
+  $<$<COMPILE_LANGUAGE:CUDA>:-lineinfo>
   $<$<COMPILE_LANGUAGE:CXX>:-O3>
   $<$<COMPILE_LANGUAGE:CXX>:-Wall>
   $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
