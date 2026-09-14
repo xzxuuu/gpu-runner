@@ -54,3 +54,18 @@ The budget acceptance build compiles CUDA architecture `86` only, matching the
 Ampere RTX 3070/3090/A4000 test tier and keeping the remote builder within its
 disk limit. Restore the portable architecture matrix before promoting an image
 for heterogeneous production fleets.
+
+### Current private build
+
+Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
+
+- Runtime digest:
+  `ghcr.io/xzxuuu/puzzlegpu@sha256:08d36a2f106b9cc152636f6c2a676ee76bfc84b4f34698f43ba284a39d3e24fa`
+- Acceptance digest:
+  `ghcr.io/xzxuuu/puzzlegpu@sha256:1b2e5cac3f48bd01660711c776959069ab4488e04c1979775f4070658ae5c2e6`
+- GitHub Actions build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34857533906>
+- Registry visibility: private.
+- Remaining prerequisite: authorize the GitHub CLI credential with
+  `read:packages`, then register that credential in Runpod. The current GitHub
+  credential receives HTTP 401 when pulling the private manifest, so no paid Pod
+  should be started with it.
