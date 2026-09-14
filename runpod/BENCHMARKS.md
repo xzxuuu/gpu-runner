@@ -121,3 +121,15 @@ At the tuned median, the prepared 52,690,176,000-order search projects to about
 55.3 minutes and `$1.01` of idealized L40S compute at `$1.09/hour`. The operator
 ceiling is `$3` to cover cold starts and one interrupted-shard replay; crossing it
 requires stopping and diagnosing rather than silently spending onward.
+
+## Real-run result
+
+The staged production run completed on 2026-09-14. Base enumerated exactly
+36,224,496,000 orders in 2,343 worker seconds; assurance addition enumerated exactly
+16,465,680,000 in 1,063 worker seconds. Local audits accepted all six shards, counted
+3,293,193,898 checksum-valid candidates in total, and found no match. The two rates,
+approximately 15.46M and 15.49M orders/second, agree with tuning.
+
+Both bundles remained encrypted in transit, were decrypted only locally, and were
+audited twice. Both Pods and the temporary volume were deleted; final inventory was
+empty. Approximate GPU allocation cost was `$1.08`, below the `$3` ceiling.

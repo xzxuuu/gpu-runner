@@ -124,3 +124,13 @@ Go only when the private key has a tested offline backup, a fresh Standard volum
 mounted, live L40S price is recorded, the exact production digest is selected, and
 the operator is actively monitoring the five-minute no-progress and $3 ceilings.
 After the base branch, require a locally verified receipt set before proceeding.
+
+## Post-review execution
+
+The gated run completed on 2026-09-14. Base and assurance addition covered all six
+shards and all 52,690,176,000 planned orders. Two local audits agreed on
+3,293,193,898 checksum-valid candidates and zero matches. Worker time was 3,406
+seconds, and approximate GPU allocation cost was `$1.08`. Both Pods and the
+temporary network volume were deleted; final inventory was empty. This closes the
+execution risk assessed here but does not expand the searched model beyond the two
+evidence-bounded literal branches.

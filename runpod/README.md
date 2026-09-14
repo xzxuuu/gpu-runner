@@ -44,6 +44,26 @@ output contained only sanitized metadata and encrypted receipts.
 All acceptance, tuning, and canary Pods were deleted. The final account check
 returned zero Pods and zero network volumes.
 
+## Completed real run (2026-09-14)
+
+Both prepared branches ran sequentially on Secure L40S/CUDA 13.0 in `EU-NL-1`
+using the final production digest and a temporary 10 GB Standard network volume.
+Each encrypted bundle was collected, decrypted locally, and audited twice before
+its Pod and the volume were deleted.
+
+| Branch | Worker seconds | Orders | Checksum-valid | Result |
+| --- | ---: | ---: | ---: | --- |
+| `base` | 2,343 | 36,224,496,000 | 2,264,057,374 | verified no match |
+| `assurance-addition` | 1,063 | 16,465,680,000 | 1,029,136,524 | verified no match |
+| **total** | **3,406** | **52,690,176,000** | **3,293,193,898** | **verified no match** |
+
+Worker rates were approximately 15.46M and 15.49M orders/second. Allocation was
+about 59.5 minutes across both Pods, approximately `$1.08` at `$1.09/hour`, plus
+negligible storage. Ciphertext SHA-256 values are
+`ffc40ae8e71c7a027efc7197040cdd8c76bff3bb9d56ce79dccc325f5d989683`
+for base and `a827d26879f1d2f13b9d1563bd8b6e074dcfb8086642e2bcbb7f5b1d07659381`
+for the addition. The final Runpod inventory was empty.
+
 ## Prepared production branches
 
 The production image contains deterministic, build-time generated plans:
