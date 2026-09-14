@@ -88,6 +88,28 @@ Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
   well below the `$0.09` 30-minute ceiling.
 - A compatible Community RTX 3090 control was quoted at `$0.22/hour`, but both
   create requests lost the LOW-availability capacity race and created no Pod.
-- Do not promote the runtime to a real search yet. Re-run this acceptance image
-  on a healthy compute-capability 8.6 host and require the proxied `RESULT` to be
-  exactly `PASS` before scaling.
+- A subsequent Secure RTX A4000 retry passed the complete physical CUDA
+  acceptance suite; see the promoted configuration below. Retain the Community
+  RTX 3080 Ti failure as a host-selection warning.
+
+### Promoted Runpod configuration (2026-09-14)
+
+- Runtime image:
+  `ghcr.io/xzxuuu/puzzlegpu@sha256:08d36a2f106b9cc152636f6c2a676ee76bfc84b4f34698f43ba284a39d3e24fa`
+- Acceptance image:
+  `ghcr.io/xzxuuu/puzzlegpu@sha256:ebba0e84a1c6ac495801ea90ef4486c1ae085faf5b661d0817febe3313d63843`
+- Verified GPU: Secure `NVIDIA RTX A4000`, compute capability 8.6, 16,376 MiB,
+  CUDA host version 13.0, driver 580.126.20, data center `EUR-IS-1`.
+- Verified price at launch: `$0.25/hour`.
+- External verification: the Runpod HTTP proxy returned exactly `PASS`.
+- Acceptance timing: started `2026-09-14T15:30:19Z`; finished
+  `2026-09-14T15:31:13Z` (54 seconds of suite runtime).
+- The Pod was deleted immediately afterward and the final account listing was
+  `{"pods":[]}`. Including image cold-start, the roughly 2.5-minute Pod lifetime
+  was approximately `$0.011` at the quoted rate.
+
+For the next real run, prefer a Secure RTX A4000 and use the runtime digest—not
+the acceptance image. Keep the same 10 GB ephemeral/no-volume configuration
+unless the planned receipts require durable storage. Estimate the complete plan
+before provisioning, set a hard time/cost ceiling, and delete the Pod immediately
+after copying and auditing the receipts.
