@@ -43,8 +43,9 @@ GHCR using the commit SHA as the immutable tag:
 
 - `ghcr.io/OWNER/puzzlegpu:SHA` is the normal CLI runtime image.
 - `ghcr.io/OWNER/puzzlegpu:SHA-acceptance` runs the repository's complete physical
-  CUDA acceptance suite, writes evidence below `/work/acceptance`, and then stays
-  alive so its logs can be inspected before the cost-guarded Pod is deleted.
+  CUDA acceptance suite, writes private evidence below `/work/acceptance`, and
+  serves only a sanitized `RESULT`, GPU environment summary, and error marker on
+  port 8000 before the cost-guarded Pod is deleted.
 
 The acceptance image is defined by `Dockerfile.acceptance` and
 `acceptance-entrypoint.sh`. Never scale to a real search until its `RESULT` file
@@ -69,9 +70,24 @@ Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
 - Runpod registry credential: registered as `ghcr.io/xzxuuu/puzzlegpu` with id
   `cmu1d9seg002q14mi20thbc7o`; its password remains write-only in Runpod.
 - Acceptance launch attempt: Runpod returned HTTP 402 (`Your account balance is
-  too low to rent a pod`) before creating a resource. Confirmed afterward that
-  the account still has zero Pods and incurred no Pod spend.
-- Resume choice recorded on 2026-09-14: one Community RTX 3080 Ti, CUDA host
-  version 13.0, `$0.18/hour`, 10 GB ephemeral container disk, no persistent or
-  network volume. Delete immediately after acceptance; a 30-minute ceiling is
-  approximately `$0.09` in GPU time.
+  too low to rent a pod`) before funding and created no resource.
+
+### Funded acceptance result (2026-09-14)
+
+- Sanitized acceptance image digest:
+  `ghcr.io/xzxuuu/puzzlegpu@sha256:ebba0e84a1c6ac495801ea90ef4486c1ae085faf5b661d0817febe3313d63843`
+- Diagnostic image build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34861634696>
+- Test configuration: one Community RTX 3080 Ti, CUDA host version 13.0,
+  `$0.18/hour`, 10 GB ephemeral disk, no persistent/network volume, SSH, or
+  Jupyter.
+- The HTTP-proxied acceptance result was `FAIL exit=2`. GPU discovery succeeded
+  (`NVIDIA GeForce RTX 3080 Ti`, 12,288 MiB, driver 580.95.05), but the first
+  negative-fixture CUDA run failed with `cudaSetDevice: unknown error`.
+- Every created Pod was deleted immediately after evidence collection and a
+  final Pod listing returned `{"pods":[]}`. The short diagnostic runs remained
+  well below the `$0.09` 30-minute ceiling.
+- A compatible Community RTX 3090 control was quoted at `$0.22/hour`, but both
+  create requests lost the LOW-availability capacity race and created no Pod.
+- Do not promote the runtime to a real search yet. Re-run this acceptance image
+  on a healthy compute-capability 8.6 host and require the proxied `RESULT` to be
+  exactly `PASS` before scaling.
