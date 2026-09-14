@@ -2,8 +2,10 @@ ARG RUNTIME_IMAGE
 FROM ${RUNTIME_IMAGE}
 
 USER root
+COPY scripts/acceptance.sh /opt/puzzlegpu/scripts/acceptance.sh
 COPY runpod/acceptance-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-acceptance
-RUN chmod 0755 /usr/local/bin/puzzlegpu-runpod-acceptance \
+RUN chmod 0755 /opt/puzzlegpu/scripts/acceptance.sh \
+        /usr/local/bin/puzzlegpu-runpod-acceptance \
     && mkdir -p /work/acceptance \
     && chown -R puzzlegpu:puzzlegpu /work
 USER puzzlegpu
