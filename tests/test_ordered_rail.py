@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from puzzlegpu.canonical import content_id
+from puzzlegpu.crypto import checksum_valid_indices
+from puzzlegpu.model import load_wordlist
 from puzzlegpu.ordered_rail import TOTAL_PATHS, decode, model, model_descriptor
 from puzzlegpu.rail_runner import SCHEMA, audit, load_plan, validate_receipt
 
@@ -91,3 +93,11 @@ def test_plan_rejects_data_tampering(tmp_path: Path) -> None:
         output.write("\n")
     with pytest.raises(ValueError, match="data hash mismatch"):
         load_plan(job)
+
+
+def test_boundary_acceptance_ordinal_is_checksum_valid() -> None:
+    words = load_wordlist(Path(__file__).resolve().parents[1] / "assets/bip39-english.txt")
+    word_index = {word: index for index, word in enumerate(words)}
+    ordinal = 1_354_268
+    assert ordinal > 1_048_576
+    assert checksum_valid_indices(tuple(word_index[word] for word in decode(ordinal)))

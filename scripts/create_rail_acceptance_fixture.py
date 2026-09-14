@@ -22,7 +22,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    start, planted, stop = 0, 1_354_254, 1_500_000
+    start, planted, stop = 0, 1_354_268, 1_500_000
     candidate = decode(planted)
     mnemonic = " ".join(candidate)
     address = derive_address(mnemonic)
@@ -43,6 +43,8 @@ def main() -> int:
         word: index for index, word in enumerate(load_wordlist(ROOT / "assets/bip39-english.txt"))
     }
     indices = [word_index[word] for word in candidate]
+    if not checksum_valid_indices(tuple(indices)):
+        raise AssertionError("ordered-rail planted candidate must be checksum-valid")
     negative_start, negative_stop = 0, 100_000
     negative_checksum_valid = sum(
         checksum_valid_indices(tuple(word_index[word] for word in decode(ordinal)))
