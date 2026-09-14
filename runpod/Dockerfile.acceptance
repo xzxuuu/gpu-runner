@@ -8,5 +8,5 @@ RUN chmod 0755 /usr/local/bin/puzzlegpu-runpod-acceptance \
     && chown -R puzzlegpu:puzzlegpu /work
 USER puzzlegpu
 
+EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/puzzlegpu-runpod-acceptance"]
-

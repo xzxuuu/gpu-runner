@@ -2,25 +2,27 @@
 set -uo pipefail
 
 result_dir="${PUZZLEGPU_ACCEPTANCE_DIR:-/work/acceptance}"
-mkdir -p "$result_dir"
+public_dir="$result_dir/public"
+result_port="${PUZZLEGPU_RESULT_PORT:-8000}"
+mkdir -p "$result_dir" "$public_dir"
 
 {
   echo "puzzlegpu Runpod acceptance starting"
   date -u +"started_at=%Y-%m-%dT%H:%M:%SZ"
   nvidia-smi --query-gpu=name,uuid,driver_version,memory.total \
     --format=csv,noheader
-} | tee "$result_dir/environment.log"
+} | tee "$result_dir/environment.log" "$public_dir/environment.log"
 
 if /opt/puzzlegpu/scripts/acceptance.sh "$result_dir/run" \
     > >(tee "$result_dir/acceptance.log") \
     2> >(tee "$result_dir/acceptance.err" >&2); then
-  printf '%s\n' PASS | tee "$result_dir/RESULT"
+  printf '%s\n' PASS | tee "$result_dir/RESULT" "$public_dir/RESULT"
 else
   status=$?
-  printf 'FAIL exit=%s\n' "$status" | tee "$result_dir/RESULT"
+  printf 'FAIL exit=%s\n' "$status" | tee "$result_dir/RESULT" "$public_dir/RESULT"
 fi
 
-date -u +"finished_at=%Y-%m-%dT%H:%M:%SZ" | tee -a "$result_dir/environment.log"
-echo "Acceptance finished; keeping the container alive for log inspection."
-exec sleep infinity
-
+date -u +"finished_at=%Y-%m-%dT%H:%M:%SZ" \
+  | tee -a "$result_dir/environment.log" "$public_dir/environment.log"
+echo "Acceptance finished; serving the sanitized result on port $result_port."
+exec python3 -m http.server "$result_port" --bind 0.0.0.0 --directory "$public_dir"
