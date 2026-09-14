@@ -24,6 +24,10 @@ their 2,060,795,520 unique anchored orders produced no match. See
 [Runpod GPU benchmarks](runpod/BENCHMARKS.md)
 for immutable image digests, measurements, pricing, and teardown evidence.
 
+The repaired G3 connector frontier subsequently closed 87,780 novel multisets
+(31,853,606,400 anchored orders) with 1,990,871,678 checksum-valid candidates
+and no match. Its content-addressed result is retained in the completed-run ledger.
+
 The orchestration, schemas, source-integrity checks, CPU crypto reference, artifact
 bundling, cloud-storage adapters, retry semantics, and host side of the vendored
 native crypto have been tested locally. CUDA compilation and execution are verified

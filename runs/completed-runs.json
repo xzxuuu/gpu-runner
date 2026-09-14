@@ -1,5 +1,5 @@
 {
-  "ledger_id": "runledger_55843677882f6d47cf5f2214",
+  "ledger_id": "runledger_b9c411f2bf6be26a41e5d15c",
   "schema": "puzzlegpu.completed-runs/v1",
   "runs": [
     {
@@ -103,6 +103,24 @@
       "outcome": "no_match",
       "matches": 0,
       "encrypted_sha256": "c3cc816a2178d81567a734b93e036fcdaa90db542d5e5231ac892375bcca82d8"
+    },
+    {
+      "run_id": "run_b432d6d35591befc858c50bb",
+      "kind": "real",
+      "branch": "g3-repaired",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_72f8fe515ad67f2c97ff1ba0",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [
+        "H-NEXT-G3-REPAIRED"
+      ],
+      "enumerated": 31853606400,
+      "checksum_valid": 1990871678,
+      "completed_shards": 320,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "cf580216e6eb7c4d8631ecbe3e687743df1658b1d3498884f7d47b87898a46fa"
     }
   ]
 }
