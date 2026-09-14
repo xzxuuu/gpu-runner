@@ -1,0 +1,72 @@
+{
+  "ledger_id": "runledger_200ce8fa5aa9fcfe7d851993",
+  "schema": "puzzlegpu.completed-runs/v1",
+  "runs": [
+    {
+      "run_id": "run_09b8540052d7e63fdb320be3",
+      "kind": "canary",
+      "branch": "synthetic-canary",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_6a5627b9b0e50676d58e58f6",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [],
+      "enumerated": 100154880,
+      "checksum_valid": 6169152,
+      "completed_shards": 1,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "7c136a826d7fba40688ec93d0d30b7f69a4461dbc8b80ddb3954a4a817e94d5f"
+    },
+    {
+      "run_id": "run_cf51e144d9bc7049aa9204ba",
+      "kind": "real",
+      "branch": "base",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_4a549ffa135581f453639777",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [],
+      "enumerated": 36224496000,
+      "checksum_valid": 2264057374,
+      "completed_shards": 4,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "ffc40ae8e71c7a027efc7197040cdd8c76bff3bb9d56ce79dccc325f5d989683"
+    },
+    {
+      "run_id": "run_3c18765256a2993c4781e57a",
+      "kind": "real",
+      "branch": "assurance-addition",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_e5035e6769564cc48ba2ac18",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [],
+      "enumerated": 16465680000,
+      "checksum_valid": 1029136524,
+      "completed_shards": 2,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "a827d26879f1d2f13b9d1563bd8b6e074dcfb8086642e2bcbb7f5b1d07659381"
+    },
+    {
+      "run_id": "run_702b3cf2b4addfe60323e9d2",
+      "kind": "real",
+      "branch": "ordered-rail",
+      "completed_date": "2026-09-14",
+      "manifest_id": null,
+      "plan_id": "railplan_ebb895a2e3a0ce82c4c7a103",
+      "model_id": "rail_06aac737d535dc36aa765780",
+      "assumption_ids": [
+        "H-HOTZ-ORDER-BOTH-EXPANDED"
+      ],
+      "enumerated": 807288405,
+      "checksum_valid": 50448661,
+      "completed_shards": 8,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "a283818e3c00258f3d00ff14b0b4c4c84a41aa10f2704586f797c078f0c3d169"
+    }
+  ]
+}

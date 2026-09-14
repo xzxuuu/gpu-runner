@@ -110,6 +110,22 @@ and diagnose before crossing it.
 
 ## Production launch contract
 
+Before provisioning anything, run the completed-work gate against every stable
+identifier in the proposed job. A duplicate exits with status 2 and must not be
+launched:
+
+```bash
+.venv/bin/python scripts/check_completed_runs.py \
+  --reject-plan railplan_ebb895a2e3a0ce82c4c7a103 \
+  --reject-model rail_06aac737d535dc36aa765780 \
+  --reject-assumption H-HOTZ-ORDER-BOTH-EXPANDED
+```
+
+The content-addressed ledger is [completed-runs.json](../runs/completed-runs.json).
+Add a run only after encrypted evidence has been collected locally and independently
+audited as complete. This gate complements the broader assumption lattice, which
+tracks conceptual overlap beyond artifacts produced by this GPU runner.
+
 Create one private Standard network volume in the selected L40S data center and
 mount it at `/workspace`. Create one Pod from the production digest with:
 
