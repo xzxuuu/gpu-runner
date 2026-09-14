@@ -29,6 +29,7 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "runtime=ghcr.io/${owner}/puzzlegpu:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           echo "acceptance=ghcr.io/${owner}/puzzlegpu:${GITHUB_SHA}-acceptance" >> "$GITHUB_OUTPUT"
+          echo "production=ghcr.io/${owner}/puzzlegpu:${GITHUB_SHA}-production" >> "$GITHUB_OUTPUT"
       - name: Build and push runtime image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -49,8 +50,19 @@ jobs:
           tags: ${{ steps.image.outputs.acceptance }}
           build-args: |
             RUNTIME_IMAGE=${{ steps.image.outputs.runtime }}
+      - name: Build and push Runpod production image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: runpod/Dockerfile.production
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.production }}
+          build-args: |
+            RUNTIME_IMAGE=${{ steps.image.outputs.runtime }}
       - name: Write deployment summary
         run: |
           echo '### Runpod images' >> "$GITHUB_STEP_SUMMARY"
           echo '- Runtime: `${{ steps.image.outputs.runtime }}`' >> "$GITHUB_STEP_SUMMARY"
           echo '- Acceptance: `${{ steps.image.outputs.acceptance }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Production: `${{ steps.image.outputs.production }}`' >> "$GITHUB_STEP_SUMMARY"

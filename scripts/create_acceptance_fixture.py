@@ -11,8 +11,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from puzzlegpu.crypto import derive_address, entropy_to_indices, entropy_to_mnemonic
-from puzzlegpu.enumeration import candidate_at_native_rank
+from puzzlegpu.crypto import (
+    checksum_valid_indices,
+    derive_address,
+    entropy_to_indices,
+    entropy_to_mnemonic,
+)
+from puzzlegpu.enumeration import candidate_at_native_rank, unique_permutations
 from puzzlegpu.model import Manifest, build_manifest, load_wordlist, write_json
 from puzzlegpu.planner import plan_shards
 
@@ -28,6 +33,18 @@ def vector(label: str = "puzzlegpu-acceptance") -> tuple[bytes, tuple[str, ...],
             mnemonic = entropy_to_mnemonic(entropy, words)
             return entropy, tuple(mnemonic.split()), derive_address(mnemonic)
     raise AssertionError("could not produce an acceptance vector")
+
+
+def repeated_vector() -> tuple[tuple[str, ...], str]:
+    wordlist = load_wordlist(WORDLIST)
+    word_index = {word: index for index, word in enumerate(wordlist)}
+    moving = ["fiber", "fork", "there", "there", "easy", "lake", "sing", "song", "goat"]
+    for permutation in unique_permutations(moving):
+        candidate = ("dutch", *permutation[:3], "fog", *permutation[3:], "parrot")
+        if checksum_valid_indices(tuple(word_index[word] for word in candidate)):
+            mnemonic = " ".join(candidate)
+            return candidate, derive_address(mnemonic)
+    raise AssertionError("could not produce repeated-word acceptance vector")
 
 
 def write_plan(manifest: Manifest, directory: Path, target_orders: int = 100) -> None:
@@ -96,6 +113,36 @@ def main() -> int:
             index,
         ) == words
     )
+    repeated_words, repeated_address = repeated_vector()
+    repeated_task = {
+        "family": "acceptance-repeat",
+        "label": "planted-canonical-repeated-moving-word",
+        "words": list(repeated_words),
+        "anchors": {str(position): repeated_words[position - 1] for position in (1, 5, 12)},
+        "forbidden_positions": {},
+    }
+    repeated = write_case(args.output, "planted-repeat", repeated_address, [repeated_task])
+    repeated_negative = write_case(
+        args.output, "negative-repeat", "0x" + "00" * 20, [repeated_task]
+    )
+    repeated_rank = None
+    for index in range(math.factorial(9)):
+        try:
+            candidate = candidate_at_native_rank(
+                repeated.tasks[0].words,
+                repeated.tasks[0].anchors,
+                repeated.tasks[0].forbidden_positions,
+                index,
+            )
+        except ValueError as error:
+            if "non-canonical" not in str(error):
+                raise
+            continue
+        if candidate == repeated_words:
+            repeated_rank = index
+            break
+    if repeated_rank is None:
+        raise AssertionError("repeated-word witness lacks a canonical native rank")
     boundary_vectors = [vector(f"puzzlegpu-boundary-{index:02d}") for index in range(20)]
     boundary_tasks = [
         {
@@ -137,6 +184,12 @@ def main() -> int:
         "expected_orders": planted.expected_orders,
         "planted_manifest_id": planted.manifest_id,
         "negative_manifest_id": negative.manifest_id,
+        "repeated_mnemonic": " ".join(repeated_words),
+        "repeated_address": repeated_address,
+        "repeated_native_rank": repeated_rank,
+        "repeated_expected_orders": repeated.expected_orders,
+        "repeated_manifest_id": repeated.manifest_id,
+        "repeated_negative_manifest_id": repeated_negative.manifest_id,
         "boundary_entropy": boundary_entropy.hex(),
         "boundary_mnemonic": " ".join(boundary_words),
         "boundary_address": boundary_address,

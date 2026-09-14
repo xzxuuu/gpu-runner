@@ -29,6 +29,9 @@ case "$branch" in
   base|assurance-addition)
     job_dir="/opt/puzzlegpu/jobs/$branch"
     ;;
+  literal-repeat-base|literal-repeat-assurance-addition)
+    job_dir="/opt/puzzlegpu/jobs/$branch"
+    ;;
   synthetic-canary)
     job_dir="$private_dir/synthetic-canary"
     python3 /opt/puzzlegpu/scripts/create_benchmark_fixture.py "$job_dir" \
@@ -46,6 +49,19 @@ if [[ "$branch" == ordered-rail ]]; then
   test -r "$job_dir/rail.tsv" -a -r "$job_dir/plan.json" || fail job
 else
   test -r "$job_dir/manifest.json" -a -r "$job_dir/plan/index.json" || fail job
+fi
+
+# Refuse completed stable artifacts even if an operator selects an old branch.
+if [[ "$branch" == ordered-rail ]]; then
+  plan_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_id"])' "$job_dir/plan.json") || fail duplicate_gate
+  python3 /opt/puzzlegpu/scripts/check_completed_runs.py \
+    --ledger /opt/puzzlegpu/runs/completed-runs.json --reject-plan "$plan_id" \
+    > "$private_dir/duplicate-gate.json" || fail duplicate_gate
+elif [[ "$branch" != synthetic-canary ]]; then
+  manifest_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifest_id"])' "$job_dir/manifest.json") || fail duplicate_gate
+  python3 /opt/puzzlegpu/scripts/check_completed_runs.py \
+    --ledger /opt/puzzlegpu/runs/completed-runs.json --reject-manifest "$manifest_id" \
+    > "$private_dir/duplicate-gate.json" || fail duplicate_gate
 fi
 
 started_epoch=$(date +%s)

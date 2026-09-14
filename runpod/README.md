@@ -101,6 +101,24 @@ The production image contains deterministic, build-time generated plans:
 | `assurance-addition` | `manifest_e5035e6769564cc48ba2ac18` | 16,465,680,000 | 2 |
 | `ordered-rail` | `railplan_ebb895a2e3a0ce82c4c7a103` | 807,288,405 | 8 |
 
+The completed branches above are retained for audit but a rebuilt production
+image rejects their IDs through the completed-run gate. The next novel,
+fixed-anchor sensitivity is prepared separately:
+
+| Branch | Manifest | Novel word multisets | Orders | Shards |
+| --- | --- | ---: | ---: | ---: |
+| `literal-repeat-base` | `manifest_5a6e208e6a1899c62be62c70` | 8,333 | 1,511,939,520 | 16 |
+| `literal-repeat-assurance-addition` | `manifest_9a3c5e10af858249f22ddac3` | 3,025 | 548,856,000 | 6 |
+
+Both lock `dutch@1`, `fog@5`, and `parrot@12`, require `fiber` and `fork`,
+retain an exact 6-blog/6-video split, and test the sole repeated identity on
+the literal surfaces: one `there` occurrence from each source. The base universe
+contained 9,075 multisets; 742 already-completed legacy multisets were removed.
+The assurance branch requires `also` and had no prior overlap. At the measured
+15.48M orders/second, their combined 2,060,795,520 orders project to about 133
+worker seconds, or approximately `$0.04` at the historical `$1.09/hour` L40S
+price. Re-read the live price before provisioning.
+
 Run `base` first. Run `assurance-addition` only if base finishes negative.
 At the tuned median of 15,879,754 orders/second, exhaustive native time is about
 38.0 minutes for base, 17.3 minutes for the addition, and 55.3 minutes total. At

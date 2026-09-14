@@ -318,11 +318,15 @@ __global__ void enumerate_and_compact(
         uint16_t words[kWords];
         uint16_t pool_words[kWords];
         uint16_t pool_masks[kWords];
+        uint8_t pool_occurrences[kWords];
+        uint8_t selected_occurrences[kWords];
 #pragma unroll
         for (int index = 0; index < kWords; ++index) {
             words[index] = task->fixed[index];
             pool_words[index] = task->moving[index];
             pool_masks[index] = task->allowed_masks[index];
+            pool_occurrences[index] = static_cast<uint8_t>(index);
+            selected_occurrences[index] = 0xffu;
         }
         bool allowed = true;
         int placed = 0;
@@ -335,13 +339,31 @@ __global__ void enumerate_and_compact(
             rank %= divisor;
             const uint16_t selected_word = pool_words[choice];
             const uint16_t selected_mask = pool_masks[choice];
+            const uint8_t selected_occurrence = pool_occurrences[choice];
             if ((selected_mask & static_cast<uint16_t>(1u << position)) == 0u) allowed = false;
             words[position] = selected_word;
+            selected_occurrences[position] = selected_occurrence;
             for (int shift = choice; shift + 1 < remaining; ++shift) {
                 pool_words[shift] = pool_words[shift + 1];
                 pool_masks[shift] = pool_masks[shift + 1];
+                pool_occurrences[shift] = pool_occurrences[shift + 1];
             }
             ++placed;
+        }
+        // Factoradic ranks distinguish source occurrences. For equal word IDs,
+        // retain only the rank where those occurrences appear in ascending
+        // source order, yielding each unique word permutation exactly once.
+#pragma unroll
+        for (int left = 0; left < kWords; ++left) {
+            if (selected_occurrences[left] == 0xffu) continue;
+#pragma unroll
+            for (int right = left + 1; right < kWords; ++right) {
+                if (selected_occurrences[right] == 0xffu) continue;
+                if (words[left] == words[right] &&
+                    selected_occurrences[left] > selected_occurrences[right]) {
+                    allowed = false;
+                }
+            }
         }
         if (!allowed) continue;
         atomicAdd(allowed_count, 1ull);

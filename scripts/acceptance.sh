@@ -57,6 +57,36 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/planted/plan" \
   --receipts "$work_dir/cuda-planted"
 
+# Repeated-word fixtures prove that raw occurrence ranks are canonically
+# deduplicated on-device and that the resulting coverage matches the CPU loop.
+for backend in cpu cuda; do
+  extra_args=()
+  if [[ $backend == cuda ]]; then
+    extra_args=(--native "$native_bin" --batch-tasks "$production_batch_tasks" --capacity "$production_capacity")
+  fi
+  "$python_bin" -m puzzlegpu.cli "run-$backend" \
+    "$work_dir/fixtures/negative-repeat/manifest.json" \
+    --plan "$work_dir/fixtures/negative-repeat/plan" \
+    --receipts "$work_dir/$backend-negative-repeat" \
+    "${extra_args[@]}" --success-on-no-match
+  "$python_bin" -m puzzlegpu.cli audit \
+    "$work_dir/fixtures/negative-repeat/manifest.json" \
+    --plan "$work_dir/fixtures/negative-repeat/plan" \
+    --receipts "$work_dir/$backend-negative-repeat"
+done
+"$python_bin" -m puzzlegpu.cli run-cuda \
+  "$work_dir/fixtures/planted-repeat/manifest.json" \
+  --plan "$work_dir/fixtures/planted-repeat/plan" \
+  --receipts "$work_dir/cuda-planted-repeat" \
+  --native "$native_bin" \
+  --batch-tasks "$production_batch_tasks" \
+  --capacity "$production_capacity" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit \
+  "$work_dir/fixtures/planted-repeat/manifest.json" \
+  --plan "$work_dir/fixtures/planted-repeat/plan" \
+  --receipts "$work_dir/cuda-planted-repeat"
+
 # This fixture places the planted hit in task 20. With the production defaults,
 # it is after the first 16-task batch and after the first 1,048,576-rank chunk
 # of its batch. It proves positive-result attribution across both boundaries.

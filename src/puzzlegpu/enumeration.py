@@ -149,10 +149,6 @@ def native_task(
     forbidden_positions: dict[str, tuple[int, ...]],
 ) -> NativeTask:
     moving = subtract_occurrences(words, anchors)
-    if len(set(moving)) != len(moving):
-        raise ValueError(
-            f"CUDA v1 requires distinct moving occurrences; task {task_id} has repeats"
-        )
     expected = candidate_count(words, anchors, forbidden_positions)
     return NativeTask(
         task_id=task_id,
@@ -173,7 +169,24 @@ def candidate_at_native_rank(
     """Reconstruct and validate the exact candidate represented by a GPU rank."""
 
     moving = subtract_occurrences(words, anchors)
-    permutation = permutation_at_rank(moving, rank)
+    occurrence_pool = list(enumerate(sorted(moving)))
+    total = math.factorial(len(occurrence_pool))
+    if rank < 0 or rank >= total:
+        raise ValueError(f"permutation rank {rank} is outside 0..{total - 1}")
+    occurrence_permutation: list[tuple[int, str]] = []
+    remainder = rank
+    while occurrence_pool:
+        divisor = math.factorial(len(occurrence_pool) - 1)
+        choice, remainder = divmod(remainder, divisor)
+        occurrence_permutation.append(occurrence_pool.pop(choice))
+    # The CUDA kernel emits one canonical occurrence ordering for each unique
+    # word permutation: equal words must retain their sorted occurrence order.
+    last_occurrence: dict[str, int] = {}
+    for occurrence, word in occurrence_permutation:
+        if occurrence < last_occurrence.get(word, -1):
+            raise ValueError("GPU rank is a duplicate non-canonical occurrence ordering")
+        last_occurrence[word] = occurrence
+    permutation = tuple(word for _, word in occurrence_permutation)
     fixed: list[str | None] = [None] * 12
     for position, word in anchors.items():
         fixed[position - 1] = word

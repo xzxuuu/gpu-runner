@@ -10,11 +10,16 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY scripts/summarize_receipts.py /opt/puzzlegpu/scripts/summarize_receipts.py
 COPY scripts/export_ordered_rail.py /opt/puzzlegpu/scripts/export_ordered_rail.py
 COPY scripts/run_ordered_rail.py /opt/puzzlegpu/scripts/run_ordered_rail.py
+COPY scripts/check_completed_runs.py /opt/puzzlegpu/scripts/check_completed_runs.py
+COPY runs/completed-runs.json /opt/puzzlegpu/runs/completed-runs.json
+COPY plans/literal-repeat-base /opt/puzzlegpu/jobs/literal-repeat-base
+COPY plans/literal-repeat-assurance-addition /opt/puzzlegpu/jobs/literal-repeat-assurance-addition
 COPY runpod/production-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-production
 COPY runpod/receipt-recipient.pem /opt/puzzlegpu/receipt-recipient.pem
 RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
         /opt/puzzlegpu/scripts/export_ordered_rail.py \
         /opt/puzzlegpu/scripts/run_ordered_rail.py \
+        /opt/puzzlegpu/scripts/check_completed_runs.py \
         /usr/local/bin/puzzlegpu-runpod-production \
     && chmod 0444 /opt/puzzlegpu/receipt-recipient.pem
 

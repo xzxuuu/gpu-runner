@@ -20,12 +20,21 @@ def verify_acceptance(root: Path) -> None:
     wordlist_path = ROOT / "assets" / "bip39-english.txt"
     words = load_wordlist(wordlist_path)
     receipts = {}
-    for name, case, backend in (
+    cases = [
         ("cpu-negative", "negative", "cpu-reference"),
         ("cuda-negative", "negative", "cuda"),
         ("cuda-planted", "planted", "cuda"),
         ("cuda-planted-boundary", "planted-boundary", "cuda"),
-    ):
+    ]
+    if (root / "fixtures/negative-repeat/manifest.json").exists():
+        cases.extend(
+            [
+                ("cpu-negative-repeat", "negative-repeat", "cpu-reference"),
+                ("cuda-negative-repeat", "negative-repeat", "cuda"),
+                ("cuda-planted-repeat", "planted-repeat", "cuda"),
+            ]
+        )
+    for name, case, backend in cases:
         case_path = root / "fixtures" / case
         manifest = Manifest.load(case_path / "manifest.json", wordlist_path)
         shards = load_shards(case_path / "plan", manifest)
@@ -58,6 +67,27 @@ def verify_acceptance(root: Path) -> None:
             raise ValueError(f"planted fixture {field} mismatch")
     if match["cpu_verified"] is not True:
         raise ValueError("planted fixture must be CPU verified")
+    if "cpu-negative-repeat" in receipts:
+        repeat_cpu = receipts["cpu-negative-repeat"]
+        repeat_cuda = receipts["cuda-negative-repeat"]
+        for field in ("enumerated", "checksum_valid", "status"):
+            if repeat_cpu[field] != repeat_cuda[field]:
+                raise ValueError(f"repeated-word CPU/CUDA mismatch for {field}")
+        if repeat_cuda["enumerated"] != fixture["repeated_expected_orders"]:
+            raise ValueError("repeated-word fixture coverage count mismatch")
+        repeated = receipts["cuda-planted-repeat"]
+        if repeated["status"] != "match" or len(repeated["matches"]) != 1:
+            raise ValueError("repeated-word fixture must recover exactly one match")
+        repeated_match = repeated["matches"][0]
+        for field, fixture_field in (
+            ("address", "repeated_address"),
+            ("mnemonic", "repeated_mnemonic"),
+            ("rank", "repeated_native_rank"),
+        ):
+            if repeated_match[field] != fixture[fixture_field]:
+                raise ValueError(f"repeated-word fixture {field} mismatch")
+        if repeated_match["cpu_verified"] is not True:
+            raise ValueError("repeated-word fixture must be CPU verified")
     boundary = receipts["cuda-planted-boundary"]
     if boundary["status"] != "match" or len(boundary["matches"]) != 1:
         raise ValueError("boundary fixture must recover exactly one match")

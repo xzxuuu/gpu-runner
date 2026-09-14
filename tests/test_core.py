@@ -15,6 +15,7 @@ from puzzlegpu.crypto import VECTOR_ADDRESS, VECTOR_MNEMONIC, derive_address, se
 from puzzlegpu.enumeration import (
     candidate_at_native_rank,
     candidate_count,
+    native_task,
     permutation_at_rank,
     unique_permutations,
 )
@@ -35,6 +36,27 @@ class EnumerationTests(unittest.TestCase):
             list(unique_permutations(("b", "a", "a"))),
             [("a", "a", "b"), ("a", "b", "a"), ("b", "a", "a")],
         )
+
+    def test_native_repeated_occurrences_use_one_canonical_rank(self) -> None:
+        words = (
+            "dutch", "fog", "parrot", "fiber", "fork", "there",
+            "there", "easy", "lake", "sing", "song", "goat",
+        )
+        anchors = {1: "dutch", 5: "fog", 12: "parrot"}
+        native = native_task("repeat-test", words, anchors, {})
+        assert native.raw_permutations == math.factorial(9)
+        assert native.expected_orders == math.factorial(9) // 2
+        candidates = []
+        rejected = 0
+        for rank in range(native.raw_permutations):
+            try:
+                candidates.append(candidate_at_native_rank(words, anchors, {}, rank))
+            except ValueError as error:
+                assert "non-canonical" in str(error)
+                rejected += 1
+        assert len(candidates) == native.expected_orders
+        assert rejected == native.expected_orders
+        assert len(set(candidates)) == native.expected_orders
 
     def test_candidate_count_honors_constraints(self) -> None:
         words = tuple(["abandon"] * 11 + ["about"])

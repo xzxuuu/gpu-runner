@@ -40,7 +40,7 @@ class BundleTests(unittest.TestCase):
                     expected_sha256="0" * 64,
                 )
 
-    def test_bundle_rejects_repeated_moving_words_before_cloud_spend(self) -> None:
+    def test_bundle_accepts_canonical_repeated_moving_words(self) -> None:
         from puzzlegpu.model import build_manifest, write_json
         from puzzlegpu.planner import plan_shards
 
@@ -81,8 +81,10 @@ class BundleTests(unittest.TestCase):
                     "expected_orders": repeated.expected_orders,
                 },
             )
-            with self.assertRaisesRegex(ValueError, "distinct moving occurrences"):
-                create_bundle(manifest_path, plan, WORDLIST_PATH, directory / "job.zip")
+            result = create_bundle(
+                manifest_path, plan, WORDLIST_PATH, directory / "job.zip"
+            )
+            self.assertEqual(result["manifest_id"], repeated.manifest_id)
 
 
 class FileBackedCloudWorkerTests(unittest.TestCase):
