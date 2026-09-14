@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "puzzlegpu"
+version = "0.1.0"
+description = "Auditable, checkpointed BIP39/BIP32 Ethereum search orchestration"
+readme = "README.md"
+# coincurve 21.0.0 is not currently installable on Python 3.14.
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "coincurve==21.0.0",
+  "pycryptodome==3.23.0",
+]
+
+[project.optional-dependencies]
+aws = [
+  "boto3==1.43.81",
+]
+gcp = [
+  "google-cloud-storage==3.13.1",
+]
+cloud = [
+  "boto3==1.43.81",
+  "google-cloud-storage==3.13.1",
+]
+dev = [
+  "jsonschema==4.26.0",
+  "pytest==9.1.1",
+  "ruff==0.16.4",
+]
+
+[project.scripts]
+puzzlegpu = "puzzlegpu.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.data-files]
+"share/puzzlegpu" = ["assets/bip39-english.txt"]
+"share/puzzlegpu/schemas" = ["schemas/*.json"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]

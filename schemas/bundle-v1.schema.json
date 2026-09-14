@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:puzzlegpu:schema:bundle:v1",
+  "title": "PuzzleGPU portable job-bundle descriptor v1",
+  "type": "object",
+  "required": ["bundle_id", "schema", "manifest_id", "files"],
+  "properties": {
+    "bundle_id": {"type": "string", "pattern": "^bundle_[0-9a-f]{24}$"},
+    "schema": {"const": "puzzlegpu.bundle/v1"},
+    "manifest_id": {"type": "string", "pattern": "^manifest_[0-9a-f]{24}$"},
+    "files": {
+      "type": "object",
+      "minProperties": 2,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sha256", "size"],
+        "properties": {
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

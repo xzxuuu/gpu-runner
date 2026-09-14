@@ -1,0 +1,19 @@
+services:
+  runner:
+    image: ${PUZZLEGPU_IMAGE:-puzzlegpu:local}
+    entrypoint: ["/opt/puzzlegpu/scripts/run_all_gpus.sh"]
+    command:
+      - /work/manifest.json
+      - /work/plan
+      - /work/receipts
+    volumes:
+      - ./work:/work
+    environment:
+      PUZZLEGPU_GPU_COUNT: ${PUZZLEGPU_GPU_COUNT:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

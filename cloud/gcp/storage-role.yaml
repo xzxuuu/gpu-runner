@@ -1,0 +1,6 @@
+title: PuzzleGPU Receipt Worker
+description: Read a pinned job bundle and create/read immutable shard receipts.
+stage: GA
+includedPermissions:
+  - storage.objects.create
+  - storage.objects.get

@@ -1,0 +1,30 @@
+# Resolved 2026-08-27 for the provider-neutral OCI runtime (Python 3.11+).
+# Direct requirements remain declared in pyproject.toml; this file freezes the
+# complete AWS/GCP transitive graph used by the production container build.
+boto3==1.43.81
+botocore==1.43.81
+certifi==2026.7.22
+cffi==2.1.1
+charset-normalizer==3.5.1
+coincurve==21.0.0
+cryptography==50.0.1
+google-api-core==2.34.0
+google-auth==2.57.0
+google-cloud-core==2.7.0
+google-cloud-storage==3.13.1
+google-crc32c==1.8.0
+google-resumable-media==2.10.2
+googleapis-common-protos==1.75.2
+idna==3.19
+jmespath==1.1.0
+proto-plus==1.28.4
+protobuf==7.36.0
+pyasn1==0.6.4
+pyasn1_modules==0.4.2
+pycparser==3.0
+pycryptodome==3.23.0
+python-dateutil==2.9.0.post0
+requests==2.34.2
+s3transfer==0.19.2
+six==1.17.0
+urllib3==2.7.0

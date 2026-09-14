@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/SallyTools/Sally-Vanity-generator-cuda.git",
+  "commit": "62999ae85e545fca958b43dc3fdccdc13b9e900d",
+  "tree": "ff3bea1fa1685314c18192719411ba0021e6032e",
+  "license": "MIT",
+  "files": {
+    "LICENSE": "34255353aa86d0db5d075dca61a4a939b0c10de4fb6f6d20ab11a55f043349a0",
+    "bip32.cuh": "8ea9f40b77a0d3972270c5451454ac88df41c7218641a91ba70d67a1c9a47d03",
+    "bip39.cuh": "2348d587b1dfaeafa6165b561ffd1a9c0fd8233f0ad5e931858ef717ef0e000c",
+    "bip39_words.cuh": "56753e9e96a0428c7f99b57f96912a9c6294d3fd60d318ac48ac3076ab07c179",
+    "cuda_compat.cuh": "bf6c19d4e1512789f32c548d0625d7be302cf0f6fe7ca0d6c72cfaa9814974e1",
+    "ec.cuh": "e28403b1525dd07ef869f783de5d4b4b5492ef71d8694b787f9d28991158b5bc",
+    "ec_fast.cuh": "0db0251a580b905ed64837748b3a195a0ea2cbee9581b79256bc79793abd1a66",
+    "field.cuh": "e547b67199b1f73eb39b0d255c00a49bffbc6180b66da6c7f1b29b3f5e3cfb3f",
+    "keccak.cuh": "072b0c0807a629138a9e3057e83ac5407f5fd8b604410112970ee5b977e528ac",
+    "sha256.cuh": "5fc658ab8c00c4c99d7e9b7c920521fb5bf5c266e76295f03504c172ae429108",
+    "sha512.cuh": "9c814aaefe10fde7276a39dcc77f0fde23258be608b2531156c1e4b559560b92"
+  }
+}
+

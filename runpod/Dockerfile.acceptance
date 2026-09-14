@@ -1,0 +1,12 @@
+ARG RUNTIME_IMAGE
+FROM ${RUNTIME_IMAGE}
+
+USER root
+COPY runpod/acceptance-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-acceptance
+RUN chmod 0755 /usr/local/bin/puzzlegpu-runpod-acceptance \
+    && mkdir -p /work/acceptance \
+    && chown -R puzzlegpu:puzzlegpu /work
+USER puzzlegpu
+
+ENTRYPOINT ["/usr/local/bin/puzzlegpu-runpod-acceptance"]
+

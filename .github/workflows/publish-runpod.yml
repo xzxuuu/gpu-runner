@@ -1,0 +1,53 @@
+name: publish-runpod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute immutable image names
+        id: image
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "runtime=ghcr.io/${owner}/puzzlegpu:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "acceptance=ghcr.io/${owner}/puzzlegpu:${GITHUB_SHA}-acceptance" >> "$GITHUB_OUTPUT"
+      - name: Build and push runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.runtime }}
+          build-args: |
+            CUDA_VERSION=12.9.1
+            CUDA_ARCHITECTURES=75;80;86;89;90;100;103;120;121
+      - name: Build and push Runpod acceptance image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: runpod/Dockerfile.acceptance
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.acceptance }}
+          build-args: |
+            RUNTIME_IMAGE=${{ steps.image.outputs.runtime }}
+      - name: Write deployment summary
+        run: |
+          echo '### Runpod images' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Runtime: `${{ steps.image.outputs.runtime }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Acceptance: `${{ steps.image.outputs.acceptance }}`' >> "$GITHUB_STEP_SUMMARY"
+

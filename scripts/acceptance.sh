@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+runner_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python_bin="${PYTHON_BIN:-python3}"
+native_bin="${PUZZLEGPU_NATIVE:-/usr/local/bin/puzzlegpu-cuda}"
+work_dir="${1:-$(mktemp -d "${TMPDIR:-/tmp}/puzzlegpu-acceptance.XXXXXX")}"
+remove_work=0
+if [[ $# -eq 0 ]]; then
+  remove_work=1
+fi
+cleanup() {
+  if [[ $remove_work -eq 1 ]]; then
+    rm -rf "$work_dir"
+  fi
+}
+trap cleanup EXIT
+
+export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
+"$python_bin" "$runner_root/scripts/create_acceptance_fixture.py" "$work_dir/fixtures"
+"$python_bin" -m puzzlegpu.cli export-native \
+  "$work_dir/fixtures/negative/manifest.json" \
+  --plan "$work_dir/fixtures/negative/plan" \
+  --output "$work_dir/acceptance-negative.pgbatch"
+"$python_bin" -m puzzlegpu.cli doctor --native "$native_bin"
+
+"$python_bin" -m puzzlegpu.cli run-cpu "$work_dir/fixtures/negative/manifest.json" \
+  --plan "$work_dir/fixtures/negative/plan" \
+  --receipts "$work_dir/cpu-negative" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli run-cuda "$work_dir/fixtures/negative/manifest.json" \
+  --plan "$work_dir/fixtures/negative/plan" \
+  --receipts "$work_dir/cuda-negative" \
+  --native "$native_bin" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit "$work_dir/fixtures/negative/manifest.json" \
+  --plan "$work_dir/fixtures/negative/plan" \
+  --receipts "$work_dir/cpu-negative"
+"$python_bin" -m puzzlegpu.cli audit "$work_dir/fixtures/negative/manifest.json" \
+  --plan "$work_dir/fixtures/negative/plan" \
+  --receipts "$work_dir/cuda-negative"
+
+"$python_bin" -m puzzlegpu.cli run-cuda "$work_dir/fixtures/planted/manifest.json" \
+  --plan "$work_dir/fixtures/planted/plan" \
+  --receipts "$work_dir/cuda-planted" \
+  --native "$native_bin" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit "$work_dir/fixtures/planted/manifest.json" \
+  --plan "$work_dir/fixtures/planted/plan" \
+  --receipts "$work_dir/cuda-planted"
+
+"$python_bin" "$runner_root/scripts/verify_acceptance.py" "$work_dir"

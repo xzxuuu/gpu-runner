@@ -1,0 +1,13 @@
+.git
+.DS_Store
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+build
+dist
+work
+receipts
+*.pgbatch
+*.puzzlegpu.zip

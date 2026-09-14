@@ -1,0 +1,53 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: puzzlegpu
+spec:
+  completionMode: Indexed
+  completions: 4
+  parallelism: 4
+  backoffLimitPerIndex: 3
+  maxFailedIndexes: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: puzzlegpu
+    spec:
+      restartPolicy: Never
+      serviceAccountName: puzzlegpu
+      containers:
+        - name: worker
+          image: REPLACE_IMAGE_BY_DIGEST
+          imagePullPolicy: IfNotPresent
+          args:
+            - run-cloud
+            - --bundle-uri
+            - REPLACE_BUNDLE_URI
+            - --bundle-sha256
+            - REPLACE_BUNDLE_SHA256
+            - --receipts-uri
+            - REPLACE_RECEIPTS_URI
+          env:
+            - name: PUZZLEGPU_WORKER_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+            - name: PUZZLEGPU_WORKER_COUNT
+              value: "4"
+          resources:
+            requests:
+              cpu: "4"
+              memory: 8Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              nvidia.com/gpu: "1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
