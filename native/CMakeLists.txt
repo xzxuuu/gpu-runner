@@ -15,8 +15,12 @@ endif()
 add_executable(puzzlegpu-cuda puzzlegpu_cuda.cu)
 target_include_directories(puzzlegpu-cuda PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(puzzlegpu-cuda PRIVATE
-  $<$<COMPILE_LANGUAGE:CUDA>:-O3;--lineinfo>
-  $<$<COMPILE_LANGUAGE:CXX>:-O3;-Wall;-Wextra;-Wpedantic>
+  $<$<COMPILE_LANGUAGE:CUDA>:-O3>
+  $<$<COMPILE_LANGUAGE:CUDA>:--lineinfo>
+  $<$<COMPILE_LANGUAGE:CXX>:-O3>
+  $<$<COMPILE_LANGUAGE:CXX>:-Wall>
+  $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+  $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>
 )
 set_target_properties(puzzlegpu-cuda PROPERTIES
   CUDA_SEPARABLE_COMPILATION OFF
