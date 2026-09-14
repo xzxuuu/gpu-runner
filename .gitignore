@@ -11,3 +11,4 @@ work/
 receipts/
 *.pgbatch
 *.puzzlegpu.zip
+plans/g5-repaired/manifest.json
