@@ -49,3 +49,8 @@ GHCR using the commit SHA as the immutable tag:
 The acceptance image is defined by `Dockerfile.acceptance` and
 `acceptance-entrypoint.sh`. Never scale to a real search until its `RESULT` file
 and Pod logs say `PASS` for the exact runtime-image digest being promoted.
+
+The budget acceptance build compiles CUDA architecture `86` only, matching the
+Ampere RTX 3070/3090/A4000 test tier and keeping the remote builder within its
+disk limit. Restore the portable architecture matrix before promoting an image
+for heterogeneous production fleets.
