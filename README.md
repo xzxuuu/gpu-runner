@@ -13,12 +13,14 @@ and re-derived with the Python CPU implementation before it is written to a rece
 ## Readiness
 
 The 2026-09-10 repair fixes the planted-witness acceptance gate and removes repeated
-full-manifest loading from cloud shards. All 35 host tests pass. The exact literal
+full-manifest loading from cloud shards. The complete host test suite passes. The exact literal
 model exporter is available as `scripts/export_literal_manifest.py`; see
 [Literal datasets](docs/LITERAL_DATASETS.md). The optimized `sm_89` image has passed
 physical CUDA acceptance on a Secure NVIDIA L40S. Launch-parameter tuning raised the
 representative median to 15,879,754 orders/second, and the encrypted production
-canary completed 100,154,880 orders in seven worker seconds. See
+canary completed 100,154,880 orders in seven worker seconds. The repeated-word
+acceptance suite and both committed literal-repeat searches also passed on the L40S;
+their 2,060,795,520 unique anchored orders produced no match. See
 [Runpod GPU benchmarks](runpod/BENCHMARKS.md)
 for immutable image digests, measurements, pricing, and teardown evidence.
 
@@ -46,8 +48,8 @@ Version 1 deliberately has a narrow, auditable contract:
 - Ethereum address at `m/44'/60'/0'/0/0`.
 - Each task supplies exactly 12 BIP39 word occurrences.
 - Constraints are fixed word positions and per-word forbidden positions.
-- The CPU reference supports repeated moving words; CUDA v1 requires moving word
-  occurrences to be distinct.
+- CPU and CUDA support repeated moving words. Equal occurrences are canonically
+  ordered so raw factoradic ranks enumerate each unique word permutation once.
 - The target is a lowercase Ethereum address.
 
 It does not automatically accelerate arbitrary Python control flow. A future search

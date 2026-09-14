@@ -1,5 +1,5 @@
 {
-  "ledger_id": "runledger_200ce8fa5aa9fcfe7d851993",
+  "ledger_id": "runledger_55843677882f6d47cf5f2214",
   "schema": "puzzlegpu.completed-runs/v1",
   "runs": [
     {
@@ -67,6 +67,42 @@
       "outcome": "no_match",
       "matches": 0,
       "encrypted_sha256": "a283818e3c00258f3d00ff14b0b4c4c84a41aa10f2704586f797c078f0c3d169"
+    },
+    {
+      "run_id": "run_15b0b560e5f93e3abd01cc5f",
+      "kind": "real",
+      "branch": "literal-repeat-base",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_5a6e208e6a1899c62be62c70",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [
+        "H-NEXT-LITERAL-THERE-REPEAT-BASE"
+      ],
+      "enumerated": 1511939520,
+      "checksum_valid": 94492854,
+      "completed_shards": 16,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "f1e2df21a63129b66929778565e78113ebf1654a031e8c27dac41658a6c2a664"
+    },
+    {
+      "run_id": "run_5eb9765f95f67d2d14495eed",
+      "kind": "real",
+      "branch": "literal-repeat-assurance-addition",
+      "completed_date": "2026-09-14",
+      "manifest_id": "manifest_9a3c5e10af858249f22ddac3",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [
+        "H-NEXT-LITERAL-THERE-REPEAT-ASSURANCE"
+      ],
+      "enumerated": 548856000,
+      "checksum_valid": 34300058,
+      "completed_shards": 6,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "c3cc816a2178d81567a734b93e036fcdaa90db542d5e5231ac892375bcca82d8"
     }
   ]
 }
