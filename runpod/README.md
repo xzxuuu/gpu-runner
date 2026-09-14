@@ -65,7 +65,13 @@ Commit: `e24e2789e4a752f82f8ba9837172e496eae6dc9e`
   `ghcr.io/xzxuuu/puzzlegpu@sha256:1b2e5cac3f48bd01660711c776959069ab4488e04c1979775f4070658ae5c2e6`
 - GitHub Actions build: <https://github.com/xzxuuu/gpu-runner/actions/runs/34857533906>
 - Registry visibility: private.
-- Remaining prerequisite: authorize the GitHub CLI credential with
-  `read:packages`, then register that credential in Runpod. The current GitHub
-  credential receives HTTP 401 when pulling the private manifest, so no paid Pod
-  should be started with it.
+- Private-image pull: verified through GHCR's bearer-token flow (HTTP 200).
+- Runpod registry credential: registered as `ghcr.io/xzxuuu/puzzlegpu` with id
+  `cmu1d9seg002q14mi20thbc7o`; its password remains write-only in Runpod.
+- Acceptance launch attempt: Runpod returned HTTP 402 (`Your account balance is
+  too low to rent a pod`) before creating a resource. Confirmed afterward that
+  the account still has zero Pods and incurred no Pod spend.
+- Resume choice recorded on 2026-09-14: one Community RTX 3080 Ti, CUDA host
+  version 13.0, `$0.18/hour`, 10 GB ephemeral container disk, no persistent or
+  network volume. Delete immediately after acceptance; a 30-minute ceiling is
+  approximately `$0.09` in GPU time.
