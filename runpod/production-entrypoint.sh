@@ -4,8 +4,8 @@ set -uo pipefail
 umask 077
 branch="${PUZZLEGPU_BRANCH:-}"
 result_port="${PUZZLEGPU_RESULT_PORT:-8000}"
-batch_tasks="${PUZZLEGPU_BATCH_TASKS:-16}"
-capacity="${PUZZLEGPU_CAPACITY:-1048576}"
+batch_tasks="${PUZZLEGPU_BATCH_TASKS:-64}"
+capacity="${PUZZLEGPU_CAPACITY:-8388608}"
 run_dir="${PUZZLEGPU_RUN_DIR:-/work/run}"
 public_dir="$run_dir/public"
 private_dir="$run_dir/private"

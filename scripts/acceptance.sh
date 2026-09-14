@@ -6,6 +6,8 @@ trap 'status=$?; printf "PUZZLEGPU_ACCEPTANCE_FAILED exit=%s line=%s command=%q\
 runner_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python_bin="${PYTHON_BIN:-python3}"
 native_bin="${PUZZLEGPU_NATIVE:-/usr/local/bin/puzzlegpu-cuda}"
+production_batch_tasks="${PUZZLEGPU_BATCH_TASKS:-64}"
+production_capacity="${PUZZLEGPU_CAPACITY:-8388608}"
 work_dir="${1:-$(mktemp -d "${TMPDIR:-/tmp}/puzzlegpu-acceptance.XXXXXX")}"
 remove_work=0
 if [[ $# -eq 0 ]]; then
@@ -34,6 +36,8 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/negative/plan" \
   --receipts "$work_dir/cuda-negative" \
   --native "$native_bin" \
+  --batch-tasks "$production_batch_tasks" \
+  --capacity "$production_capacity" \
   --success-on-no-match
 "$python_bin" -m puzzlegpu.cli audit "$work_dir/fixtures/negative/manifest.json" \
   --plan "$work_dir/fixtures/negative/plan" \
@@ -46,6 +50,8 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/planted/plan" \
   --receipts "$work_dir/cuda-planted" \
   --native "$native_bin" \
+  --batch-tasks "$production_batch_tasks" \
+  --capacity "$production_capacity" \
   --success-on-no-match
 "$python_bin" -m puzzlegpu.cli audit "$work_dir/fixtures/planted/manifest.json" \
   --plan "$work_dir/fixtures/planted/plan" \
