@@ -8,7 +8,7 @@ permissions:
   packages: write
 
 env:
-  RUNTIME_IMAGE: ghcr.io/xzxuuu/puzzlegpu@sha256:08d36a2f106b9cc152636f6c2a676ee76bfc84b4f34698f43ba284a39d3e24fa
+  RUNTIME_IMAGE: ghcr.io/xzxuuu/puzzlegpu@sha256:2e5a44a98a214643ea6cf0197a1fd40b0e0bccff5fc0a7eba6cced4833a1a5fe
 
 jobs:
   publish:
