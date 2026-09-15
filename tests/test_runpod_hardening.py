@@ -21,6 +21,8 @@ class RunpodHardeningTests(unittest.TestCase):
         root = Path(__file__).parents[1]
         dockerignore = (root / ".dockerignore").read_text()
         workflow = (root / ".github/workflows/publish-runpod.yml").read_text()
+        self.assertIn("Reject completed production job", workflow)
+        self.assertIn("check_completed_runs.py --reject-manifest", workflow)
         for branch in ("video-channel-spoken-two", "video-channel-spoken-one"):
             self.assertIn(f"- {branch}", workflow)
             self.assertIn(f"!plans/{branch}/", dockerignore)
