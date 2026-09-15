@@ -67,7 +67,7 @@ struct BatchFile {
     std::string shard_id;
     std::array<uint8_t, 20> target{};
     uint64_t expected_orders = 0;
-    std::array<uint32_t, 5> derivation_path{};
+    std::vector<uint32_t> derivation_path;
     std::vector<HostTask> tasks;
 };
 
@@ -123,16 +123,18 @@ std::vector<uint16_t> parse_u16_csv(const std::string& value) {
     return result;
 }
 
-std::array<uint32_t, 5> parse_path_csv(const std::string& value) {
-    const auto parts = split(value, ',');
-    if (parts.size() != 5) throw std::runtime_error("derivation path must have five components");
-    std::array<uint32_t, 5> result{};
-    for (size_t index = 0; index < parts.size(); ++index) {
-        const uint64_t parsed = parse_u64(parts[index], "derivation path component");
-        if (parsed > std::numeric_limits<uint32_t>::max()) {
-            throw std::runtime_error("derivation path component out of range");
-        }
-        result[index] = static_cast<uint32_t>(parsed);
+std::vector<uint32_t> parse_derivation_path(const std::string& value) {
+    if (value == "m") return {};
+    if (value.rfind("m/", 0) != 0) throw std::runtime_error("invalid absolute derivation path");
+    const auto parts = split(value.substr(2), '/');
+    if (parts.size() != 5) throw std::runtime_error("derivation path must be m or have five components");
+    std::vector<uint32_t> result;
+    for (const std::string& raw : parts) {
+        const bool hardened = !raw.empty() && raw.back() == '\'';
+        const std::string digits = hardened ? raw.substr(0, raw.size() - 1) : raw;
+        const uint64_t parsed = parse_u64(digits, "derivation path component");
+        if (parsed >= 0x80000000ull) throw std::runtime_error("derivation path component out of range");
+        result.push_back(static_cast<uint32_t>(parsed) | (hardened ? 0x80000000u : 0u));
     }
     if (result[0] != (44u | 0x80000000u) || result[1] != (60u | 0x80000000u) ||
         (result[2] & 0x80000000u) == 0u || (result[3] & 0x80000000u) != 0u ||
@@ -166,14 +168,14 @@ BatchFile load_batch(const std::string& path) {
         if (line.empty()) continue;
         const std::vector<std::string> fields = split(line, '\t');
         if (line_number == 1) {
-            if (fields.size() != 7 || fields[0] != "PGBATCH" || fields[1] != "2") {
+            if (fields.size() != 7 || fields[0] != "PGBATCH" || fields[1] != "3") {
                 throw std::runtime_error("invalid PGBATCH header");
             }
             batch.manifest_id = fields[2];
             batch.shard_id = fields[3];
             batch.target = parse_address(fields[4]);
             batch.expected_orders = parse_u64(fields[5], "expected_orders");
-            batch.derivation_path = parse_path_csv(fields[6]);
+            batch.derivation_path = parse_derivation_path(fields[6]);
             continue;
         }
         if (fields.size() != 7 || fields[0] != "TASK") {
@@ -450,13 +452,14 @@ __global__ void derive_and_compare(
     uint32_t count,
     const uint8_t* target,
     const uint32_t* derivation_path,
+    uint32_t derivation_path_len,
     DeviceMatch* result) {
     const uint32_t first = blockIdx.x * blockDim.x + threadIdx.x;
     const uint32_t stride = gridDim.x * blockDim.x;
     for (uint32_t index = first; index < count; index += stride) {
         if (result->found) return;
         uint8_t address[20], private_key[32];
-        seed_to_eth_path(seeds + static_cast<size_t>(index) * 64u, derivation_path, 5u,
+        seed_to_eth_path(seeds + static_cast<size_t>(index) * 64u, derivation_path, derivation_path_len,
                          address, private_key);
         bool equal = true;
 #pragma unroll
@@ -493,10 +496,12 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
     uint32_t* device_path = nullptr;
     cuda_check(cudaMalloc(&device_target, 20), "cudaMalloc target");
     cuda_check(cudaMemcpy(device_target, input.target.data(), 20, cudaMemcpyHostToDevice), "upload target");
-    cuda_check(cudaMalloc(&device_path, sizeof(uint32_t) * input.derivation_path.size()), "cudaMalloc path");
-    cuda_check(cudaMemcpy(device_path, input.derivation_path.data(),
-                          sizeof(uint32_t) * input.derivation_path.size(), cudaMemcpyHostToDevice),
-               "upload path");
+    if (!input.derivation_path.empty()) {
+        cuda_check(cudaMalloc(&device_path, sizeof(uint32_t) * input.derivation_path.size()), "cudaMalloc path");
+        cuda_check(cudaMemcpy(device_path, input.derivation_path.data(),
+                              sizeof(uint32_t) * input.derivation_path.size(), cudaMemcpyHostToDevice),
+                   "upload path");
+    }
 
     uint64_t total_allowed = 0;
     uint64_t total_valid = 0;
@@ -568,7 +573,8 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
                 derive_seeds<<<crypto_blocks, kThreads>>>(device_candidates, valid_count, device_seeds);
                 cuda_check(cudaGetLastError(), "launch derive_seeds");
                 derive_and_compare<<<crypto_blocks, kThreads>>>(
-                    device_candidates, device_seeds, valid_count, device_target, device_path, device_match);
+                    device_candidates, device_seeds, valid_count, device_target, device_path,
+                    static_cast<uint32_t>(input.derivation_path.size()), device_match);
                 cuda_check(cudaGetLastError(), "launch derive_and_compare");
                 cuda_check(cudaDeviceSynchronize(), "crypto sync");
                 cuda_check(cudaMemcpy(&match, device_match, sizeof(match), cudaMemcpyDeviceToHost), "read match");
@@ -701,7 +707,8 @@ int run_rail(
             derive_seeds<<<crypto_blocks, kThreads>>>(device_candidates, valid_count, device_seeds);
             cuda_check(cudaGetLastError(), "launch rail derive_seeds");
             derive_and_compare<<<crypto_blocks, kThreads>>>(
-                device_candidates, device_seeds, valid_count, device_target, device_path, device_match);
+                device_candidates, device_seeds, valid_count, device_target, device_path, 5u,
+                device_match);
             cuda_check(cudaGetLastError(), "launch rail derive_and_compare");
             cuda_check(cudaDeviceSynchronize(), "rail crypto sync");
             cuda_check(cudaMemcpy(&match, device_match, sizeof(match), cudaMemcpyDeviceToHost), "read rail match");

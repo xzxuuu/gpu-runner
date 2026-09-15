@@ -116,6 +116,15 @@ def main() -> int:
         [task],
         derivation_path=index_one_path,
     )
+    atomic_master_path = "m"
+    atomic_master_address = derive_address(" ".join(words), atomic_master_path)
+    planted_atomic_master = write_case(
+        args.output,
+        "planted-atomic-master",
+        atomic_master_address,
+        [task],
+        derivation_path=atomic_master_path,
+    )
     negative = write_case(args.output, "negative", "0x" + "00" * 20, [task])
     rank = next(
         index
@@ -201,6 +210,9 @@ def main() -> int:
         "index_one_address": index_one_address,
         "index_one_derivation_path": index_one_path,
         "index_one_manifest_id": planted_index_one.manifest_id,
+        "atomic_master_address": atomic_master_address,
+        "atomic_master_derivation_path": atomic_master_path,
+        "atomic_master_manifest_id": planted_atomic_master.manifest_id,
         "repeated_mnemonic": " ".join(repeated_words),
         "repeated_address": repeated_address,
         "repeated_native_rank": repeated_rank,

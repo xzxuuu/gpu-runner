@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from .crypto import parse_derivation_path
 from .enumeration import native_task
 from .model import Manifest, SearchTask
 from .planner import Shard
@@ -43,12 +42,12 @@ def write_native_batch(
         "\t".join(
             (
                 "PGBATCH",
-                "2",
+                "3",
                 manifest.manifest_id,
                 shard.shard_id,
                 manifest.target_address[2:],
                 str(shard.expected_orders),
-                _csv(parse_derivation_path(manifest.derivation_path)),
+                manifest.derivation_path,
             )
         )
     ]

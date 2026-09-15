@@ -11,6 +11,10 @@ DEFAULT_DERIVATION_PATH = "m/44'/60'/0'/0/0"
 PATH = (44 | 0x80000000, 60 | 0x80000000, 0 | 0x80000000, 0, 0)
 VECTOR_MNEMONIC = " ".join(["abandon"] * 11 + ["about"])
 VECTOR_ADDRESS = "0x9858effd232b4033e47d90003d41ec34ecaeda94"
+ATOMIC_VECTOR_MNEMONIC = (
+    "keen term crouch physical together vital oak predict royal quantum tomorrow chunk"
+)
+ATOMIC_VECTOR_ADDRESS = "0xfa5e4bb54b4f45841140b2ef03198eba64aba9dd"
 
 
 def checksum_valid_indices(indices: tuple[int, ...]) -> bool:
@@ -41,8 +45,10 @@ def entropy_to_mnemonic(entropy: bytes, wordlist: tuple[str, ...]) -> str:
 def parse_derivation_path(path: str) -> tuple[int, ...]:
     """Parse a canonical absolute BIP32 path into uint32 child numbers."""
     parts = path.split("/")
+    if path == "m":
+        return ()
     if not parts or parts[0] != "m" or len(parts) < 2:
-        raise ValueError("derivation path must be an absolute path beginning with m/")
+        raise ValueError("derivation path must be m or an absolute path beginning with m/")
     children: list[int] = []
     for component in parts[1:]:
         hardened = component.endswith("'")
@@ -95,3 +101,8 @@ def selftest() -> None:
     actual = derive_address(VECTOR_MNEMONIC)
     if actual != VECTOR_ADDRESS:
         raise RuntimeError(f"canonical vector mismatch: {actual} != {VECTOR_ADDRESS}")
+    atomic_actual = derive_address(ATOMIC_VECTOR_MNEMONIC, "m")
+    if atomic_actual != ATOMIC_VECTOR_ADDRESS:
+        raise RuntimeError(
+            f"Atomic Ethereum master vector mismatch: {atomic_actual} != {ATOMIC_VECTOR_ADDRESS}"
+        )

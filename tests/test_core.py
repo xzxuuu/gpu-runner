@@ -35,6 +35,14 @@ class CryptoTests(unittest.TestCase):
         selftest()
         self.assertEqual(derive_address(VECTOR_MNEMONIC), VECTOR_ADDRESS)
 
+    def test_atomic_master_path_is_zero_child_derivation(self) -> None:
+        mnemonic = "keen term crouch physical together vital oak predict royal quantum tomorrow chunk"
+        self.assertEqual(parse_derivation_path("m"), ())
+        self.assertEqual(
+            derive_address(mnemonic, "m"),
+            "0xfa5e4bb54b4f45841140b2ef03198eba64aba9dd",
+        )
+
 
 class EnumerationTests(unittest.TestCase):
     def test_unique_permutations_with_repeats(self) -> None:
@@ -341,7 +349,7 @@ class ExecutionAndReceiptTests(unittest.TestCase):
             )
             self.assertEqual(
                 output.read_text().splitlines()[0].split("\t")[6],
-                "2147483692,2147483708,2147483648,0,1",
+                path,
             )
 
     def test_native_batch_has_audited_coverage_header(self) -> None:
@@ -360,9 +368,9 @@ class ExecutionAndReceiptTests(unittest.TestCase):
             )
             lines = output.read_text().splitlines()
             header = lines[0].split("\t")
-            self.assertEqual(header[1], "2")
+            self.assertEqual(header[1], "3")
             self.assertEqual(header[5], "6")
-            self.assertEqual(header[6], "2147483692,2147483708,2147483648,0,0")
+            self.assertEqual(header[6], "m/44'/60'/0'/0/0")
             self.assertEqual(lines[1].split("\t")[3], "6")
 
 

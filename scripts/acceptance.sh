@@ -72,6 +72,22 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/planted-index-one/plan" \
   --receipts "$work_dir/cuda-planted-index-one"
 
+# Atomic Wallet historically exposed the Ethereum address from the BIP32
+# master key itself. Prove that zero-child path mode reaches CUDA and is then
+# independently verified by the CPU implementation.
+"$python_bin" -m puzzlegpu.cli run-cuda \
+  "$work_dir/fixtures/planted-atomic-master/manifest.json" \
+  --plan "$work_dir/fixtures/planted-atomic-master/plan" \
+  --receipts "$work_dir/cuda-planted-atomic-master" \
+  --native "$native_bin" \
+  --batch-tasks "$production_batch_tasks" \
+  --capacity "$production_capacity" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit \
+  "$work_dir/fixtures/planted-atomic-master/manifest.json" \
+  --plan "$work_dir/fixtures/planted-atomic-master/plan" \
+  --receipts "$work_dir/cuda-planted-atomic-master"
+
 # Repeated-word fixtures prove that raw occurrence ranks are canonically
 # deduplicated on-device and that the resulting coverage matches the CPU loop.
 for backend in cpu cuda; do

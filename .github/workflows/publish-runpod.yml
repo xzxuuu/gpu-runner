@@ -7,8 +7,9 @@ on:
         description: Content-addressed production job to embed
         required: true
         type: choice
-        default: index-one-evidence
+        default: atomic-master-evidence
         options:
+          - atomic-master-evidence
           - index-one-evidence
           - hook-finish
           - video-channel-spoken-two

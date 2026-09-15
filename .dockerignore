@@ -30,3 +30,5 @@ plans/*
 !plans/hook-finish/**
 !plans/index-one-evidence/
 !plans/index-one-evidence/**
+!plans/atomic-master-evidence/
+!plans/atomic-master-evidence/**

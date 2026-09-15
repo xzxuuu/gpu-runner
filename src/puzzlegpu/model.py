@@ -240,8 +240,13 @@ class Manifest:
         if target.get("network") != "ethereum-mainnet":
             raise ValueError("CUDA v1 supports only ethereum-mainnet")
         path_value = target.get("derivation_path")
-        if not isinstance(path_value, str) or not ETHEREUM_BIP44_PATH.fullmatch(path_value):
-            raise ValueError("CUDA supports canonical Ethereum BIP44 paths m/44'/60'/account'/change/index")
+        if not isinstance(path_value, str) or (
+            path_value != "m" and not ETHEREUM_BIP44_PATH.fullmatch(path_value)
+        ):
+            raise ValueError(
+                "CUDA supports the Atomic Ethereum master path m or canonical "
+                "Ethereum BIP44 paths m/44'/60'/account'/change/index"
+            )
         from .crypto import parse_derivation_path
         parse_derivation_path(path_value)
         passphrase = target.get("passphrase", "")
