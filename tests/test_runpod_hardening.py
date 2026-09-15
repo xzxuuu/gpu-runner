@@ -17,6 +17,15 @@ from puzzlegpu.receipts import atomic_write_receipt, build_receipt
 
 
 class RunpodHardeningTests(unittest.TestCase):
+    def test_deployable_spoken_plans_are_in_docker_context(self) -> None:
+        root = Path(__file__).parents[1]
+        dockerignore = (root / ".dockerignore").read_text()
+        workflow = (root / ".github/workflows/publish-runpod.yml").read_text()
+        for branch in ("video-channel-spoken-two", "video-channel-spoken-one"):
+            self.assertIn(f"- {branch}", workflow)
+            self.assertIn(f"!plans/{branch}/", dockerignore)
+            self.assertIn(f"!plans/{branch}/**", dockerignore)
+
     def test_supervisor_derives_hard_deadline_from_budget(self) -> None:
         from scripts.runpod_supervisor import budget_seconds
 

@@ -22,3 +22,7 @@ plans/*
 !plans/video-channel-visual-two/**
 !plans/video-channel-visual-one/
 !plans/video-channel-visual-one/**
+!plans/video-channel-spoken-two/
+!plans/video-channel-spoken-two/**
+!plans/video-channel-spoken-one/
+!plans/video-channel-spoken-one/**
