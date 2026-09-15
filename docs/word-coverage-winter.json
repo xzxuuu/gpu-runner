@@ -1,0 +1,319 @@
+{
+  "contract": {
+    "anchors": {
+      "dutch": 1,
+      "fog": 5,
+      "parrot": 12
+    },
+    "mandatory": [
+      "fiber",
+      "fork",
+      "winter"
+    ],
+    "source_split": [
+      6,
+      6
+    ]
+  },
+  "matrix_id": "wordcoverage_6508964475f1e5692998d551",
+  "schema": "puzzlegpu.word-coverage/v1",
+  "source_artifacts": [
+    {
+      "contract_eligible_rows": 19060,
+      "path": "new/analysis/reasoned-search.jsonl",
+      "rows": 20203,
+      "sha256": "a29b25d2a779d63fdfc2b8ebb13b1f5ff7d57c7e5457079524bf85c1b37a7658"
+    },
+    {
+      "contract_eligible_rows": 34188,
+      "path": "new/analysis/new-surface-search.jsonl",
+      "rows": 34188,
+      "sha256": "9d2a90042f383aec56c1c6924e7b58ac608282c2528ad78ad29224ba023106d6"
+    },
+    {
+      "contract_eligible_rows": 62295,
+      "path": "new/analysis/book-proximity-search.jsonl",
+      "rows": 62295,
+      "sha256": "8823599328211fe2e237b9e4b2a171416fba92e474bedb482bd2de111c09f096"
+    },
+    {
+      "contract_eligible_rows": 3080,
+      "path": "new/analysis/anchor-release-search.jsonl",
+      "rows": 3080,
+      "sha256": "709be1c8e01d339e51d573779aadc2e4be1ef708587774a2f113473e91051098"
+    },
+    {
+      "contract_eligible_rows": 119889,
+      "path": "new/analysis/numeric-selector-search.jsonl",
+      "rows": 119889,
+      "sha256": "8d033aa3e15a32280171c8d815d2747a6bbf96f950d61102490a5587d604722d"
+    },
+    {
+      "contract_eligible_rows": 3902,
+      "path": "new/analysis/repeated-cross-search.jsonl",
+      "rows": 3902,
+      "sha256": "38e3469e4e2c8edb887c0a0ac9cb2b4af4ce7a4d512e2eff4eeefd8f09587334"
+    },
+    {
+      "contract_eligible_rows": 88,
+      "path": "new/analysis/occurrence-repeat-search.jsonl",
+      "rows": 88,
+      "sha256": "d18cfdc665bd303b4064247fd39682dc24b27f263a807929c44bfac0a1364e43"
+    },
+    {
+      "contract_eligible_rows": 8333,
+      "manifest_id": "manifest_5a6e208e6a1899c62be62c70",
+      "path": "gpu-runner/plans/literal-repeat-base/manifest.json",
+      "rows": 8333,
+      "sha256": "028f64a6543e24f923e90afaa0eca03444a2e74c6f858f7c0ef2ed45c4ed08a8"
+    },
+    {
+      "contract_eligible_rows": 3025,
+      "manifest_id": "manifest_9a3c5e10af858249f22ddac3",
+      "path": "gpu-runner/plans/literal-repeat-assurance-addition/manifest.json",
+      "rows": 3025,
+      "sha256": "968978a80ab4d52259348fb7a0d839a3b146d869a987c22bf090ce65f9e92665"
+    },
+    {
+      "contract_eligible_rows": 87780,
+      "manifest_id": "manifest_72f8fe515ad67f2c97ff1ba0",
+      "path": "gpu-runner/plans/g3-repaired/manifest.json",
+      "rows": 87780,
+      "sha256": "20a4be0397958072e0789bd70e1651388bf71dbf9a43d33405c25db78fc0709e"
+    },
+    {
+      "contract_eligible_rows": 351180,
+      "manifest_id": "manifest_afcf8a89f985f58151ec4be0",
+      "path": "gpu-runner/plans/g5-repaired/manifest.json",
+      "rows": 351180,
+      "sha256": "8940c12e4fc01fabd5fd7694a3b60691b264c5e6f9f9f00cf764132750e7018c"
+    },
+    {
+      "contract_eligible_rows": 7920,
+      "manifest_id": "manifest_ef82a0b8d4bec1b958c7d146",
+      "path": "gpu-runner/plans/g5-repeated-there/manifest.json",
+      "rows": 7920,
+      "sha256": "b4175397dc35feaa3efd1fa0f2f13888084c2d0b812d1a38706215a1c332cfbe"
+    }
+  ],
+  "summary": {
+    "completed_unique_multisets": 657328,
+    "frontier_already_completed": 26843,
+    "frontier_novel_multisets": 29707,
+    "frontier_novel_orders": 10780076160,
+    "frontier_raw_multisets": 56550
+  },
+  "unit": "unique canonical 12-word multiset (not an ordered mnemonic)",
+  "words": [
+    {
+      "completed_unique_multisets": 657328,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "dutch"
+    },
+    {
+      "completed_unique_multisets": 657328,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "fiber"
+    },
+    {
+      "completed_unique_multisets": 657328,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "fork"
+    },
+    {
+      "completed_unique_multisets": 657328,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "fog"
+    },
+    {
+      "completed_unique_multisets": 657328,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "parrot"
+    },
+    {
+      "completed_unique_multisets": 63648,
+      "frontier_already_completed": 26843,
+      "frontier_novel_multisets": 29707,
+      "frontier_raw_multisets": 56550,
+      "word": "winter"
+    },
+    {
+      "completed_unique_multisets": 102788,
+      "frontier_already_completed": 8649,
+      "frontier_novel_multisets": 7029,
+      "frontier_raw_multisets": 15678,
+      "word": "round"
+    },
+    {
+      "completed_unique_multisets": 57703,
+      "frontier_already_completed": 7517,
+      "frontier_novel_multisets": 8161,
+      "frontier_raw_multisets": 15678,
+      "word": "market"
+    },
+    {
+      "completed_unique_multisets": 20460,
+      "frontier_already_completed": 1260,
+      "frontier_novel_multisets": 20970,
+      "frontier_raw_multisets": 22230,
+      "word": "possible"
+    },
+    {
+      "completed_unique_multisets": 65573,
+      "frontier_already_completed": 7874,
+      "frontier_novel_multisets": 7804,
+      "frontier_raw_multisets": 15678,
+      "word": "cattle"
+    },
+    {
+      "completed_unique_multisets": 63185,
+      "frontier_already_completed": 7883,
+      "frontier_novel_multisets": 7795,
+      "frontier_raw_multisets": 15678,
+      "word": "forest"
+    },
+    {
+      "completed_unique_multisets": 61999,
+      "frontier_already_completed": 7811,
+      "frontier_novel_multisets": 7867,
+      "frontier_raw_multisets": 15678,
+      "word": "wood"
+    },
+    {
+      "completed_unique_multisets": 72368,
+      "frontier_already_completed": 7883,
+      "frontier_novel_multisets": 7795,
+      "frontier_raw_multisets": 15678,
+      "word": "dinner"
+    },
+    {
+      "completed_unique_multisets": 65790,
+      "frontier_already_completed": 7874,
+      "frontier_novel_multisets": 7804,
+      "frontier_raw_multisets": 15678,
+      "word": "fresh"
+    },
+    {
+      "completed_unique_multisets": 49284,
+      "frontier_already_completed": 7364,
+      "frontier_novel_multisets": 8314,
+      "frontier_raw_multisets": 15678,
+      "word": "season"
+    },
+    {
+      "completed_unique_multisets": 66021,
+      "frontier_already_completed": 8837,
+      "frontier_novel_multisets": 6841,
+      "frontier_raw_multisets": 15678,
+      "word": "only"
+    },
+    {
+      "completed_unique_multisets": 66289,
+      "frontier_already_completed": 8837,
+      "frontier_novel_multisets": 6841,
+      "frontier_raw_multisets": 15678,
+      "word": "because"
+    },
+    {
+      "completed_unique_multisets": 205573,
+      "frontier_already_completed": 6440,
+      "frontier_novel_multisets": 5890,
+      "frontier_raw_multisets": 12330,
+      "word": "sing"
+    },
+    {
+      "completed_unique_multisets": 205378,
+      "frontier_already_completed": 6440,
+      "frontier_novel_multisets": 5890,
+      "frontier_raw_multisets": 12330,
+      "word": "song"
+    },
+    {
+      "completed_unique_multisets": 205444,
+      "frontier_already_completed": 6221,
+      "frontier_novel_multisets": 6109,
+      "frontier_raw_multisets": 12330,
+      "word": "can"
+    },
+    {
+      "completed_unique_multisets": 171102,
+      "frontier_already_completed": 1893,
+      "frontier_novel_multisets": 10437,
+      "frontier_raw_multisets": 12330,
+      "word": "goat"
+    },
+    {
+      "completed_unique_multisets": 201181,
+      "frontier_already_completed": 8274,
+      "frontier_novel_multisets": 4056,
+      "frontier_raw_multisets": 12330,
+      "word": "lake"
+    },
+    {
+      "completed_unique_multisets": 177132,
+      "frontier_already_completed": 6123,
+      "frontier_novel_multisets": 6207,
+      "frontier_raw_multisets": 12330,
+      "word": "expect"
+    },
+    {
+      "completed_unique_multisets": 191646,
+      "frontier_already_completed": 6159,
+      "frontier_novel_multisets": 6171,
+      "frontier_raw_multisets": 12330,
+      "word": "easy"
+    },
+    {
+      "completed_unique_multisets": 171650,
+      "frontier_already_completed": 6732,
+      "frontier_novel_multisets": 5598,
+      "frontier_raw_multisets": 12330,
+      "word": "also"
+    },
+    {
+      "completed_unique_multisets": 207040,
+      "frontier_already_completed": 6759,
+      "frontier_novel_multisets": 5571,
+      "frontier_raw_multisets": 12330,
+      "word": "there"
+    },
+    {
+      "completed_unique_multisets": 180831,
+      "frontier_already_completed": 6759,
+      "frontier_novel_multisets": 5571,
+      "frontier_raw_multisets": 12330,
+      "word": "will"
+    },
+    {
+      "completed_unique_multisets": 176309,
+      "frontier_already_completed": 5823,
+      "frontier_novel_multisets": 6507,
+      "frontier_raw_multisets": 12330,
+      "word": "you"
+    },
+    {
+      "completed_unique_multisets": 176309,
+      "frontier_already_completed": 5823,
+      "frontier_novel_multisets": 6507,
+      "frontier_raw_multisets": 12330,
+      "word": "more"
+    },
+    {
+      "completed_unique_multisets": 177538,
+      "frontier_already_completed": 5823,
+      "frontier_novel_multisets": 6507,
+      "frontier_raw_multisets": 12330,
+      "word": "then"
+    }
+  ]
+}

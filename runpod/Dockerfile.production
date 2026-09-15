@@ -1,5 +1,8 @@
-ARG RUNTIME_IMAGE
+ARG RUNTIME_IMAGE=ghcr.io/xzxuuu/puzzlegpu@sha256:a3aa57ade269b00bf91d701cf6a2ab66a737222085f88761b7e664a36411aad1
 FROM ${RUNTIME_IMAGE}
+
+ARG JOB_PATH=plans/winter-frontier
+ARG JOB_BRANCH=winter-frontier
 
 USER root
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -12,14 +15,8 @@ COPY scripts/export_ordered_rail.py /opt/puzzlegpu/scripts/export_ordered_rail.p
 COPY scripts/run_ordered_rail.py /opt/puzzlegpu/scripts/run_ordered_rail.py
 COPY scripts/check_completed_runs.py /opt/puzzlegpu/scripts/check_completed_runs.py
 COPY runs/completed-runs.json /opt/puzzlegpu/runs/completed-runs.json
-COPY plans/literal-repeat-base /opt/puzzlegpu/jobs/literal-repeat-base
-COPY plans/literal-repeat-assurance-addition /opt/puzzlegpu/jobs/literal-repeat-assurance-addition
-COPY plans/g3-repaired /opt/puzzlegpu/jobs/g3-repaired
-COPY plans/g5-repaired /opt/puzzlegpu/jobs/g5-repaired
-COPY plans/g5-repeated-there /opt/puzzlegpu/jobs/g5-repeated-there
-RUN if [ ! -f /opt/puzzlegpu/jobs/g5-repaired/manifest.json ]; then \
-      python3 -c 'import gzip,shutil; src="/opt/puzzlegpu/jobs/g5-repaired/manifest.json.gz"; dst="/opt/puzzlegpu/jobs/g5-repaired/manifest.json"; i=gzip.open(src,"rb"); o=open(dst,"wb"); shutil.copyfileobj(i,o); i.close(); o.close()'; \
-    fi
+COPY ${JOB_PATH} /opt/puzzlegpu/jobs/production
+RUN printf '%s\n' "${JOB_BRANCH}" > /opt/puzzlegpu/jobs/production/branch
 COPY runpod/production-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-production
 COPY runpod/receipt-recipient.pem /opt/puzzlegpu/receipt-recipient.pem
 RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
@@ -30,13 +27,6 @@ RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
     && chmod 0444 /opt/puzzlegpu/receipt-recipient.pem
 
 USER puzzlegpu
-RUN python3 /opt/puzzlegpu/scripts/export_literal_manifest.py \
-      --branch base --output /opt/puzzlegpu/jobs/base --target-orders 10000000000 \
-    && python3 /opt/puzzlegpu/scripts/export_literal_manifest.py \
-      --branch assurance-addition --output /opt/puzzlegpu/jobs/assurance-addition \
-      --target-orders 10000000000 \
-    && python3 /opt/puzzlegpu/scripts/export_ordered_rail.py \
-      /opt/puzzlegpu/jobs/ordered-rail --shards 8
 
 EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/puzzlegpu-runpod-production"]

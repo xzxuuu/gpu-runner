@@ -11,3 +11,8 @@ work
 receipts
 *.pgbatch
 *.puzzlegpu.zip
+# Production overlays are single-job images. Keep completed 186 MB of plans
+# out of the build context so a cold pull cannot accidentally carry them.
+plans/*
+!plans/winter-frontier/
+!plans/winter-frontier/**

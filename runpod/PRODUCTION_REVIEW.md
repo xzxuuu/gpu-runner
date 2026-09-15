@@ -1,5 +1,31 @@
 # Production architecture review — 2026-09-14
 
+## 2026-09-15 winter-frontier addendum
+
+The next image is now a single-job overlay. The former production Dockerfile
+embedded every completed manifest (about 186 MB) and generated legacy plans at
+build time. That increased the transfer surface, made cold-pull failures more
+expensive, and allowed an operator to select stale branches. The replacement:
+
+- copies only `plans/winter-frontier` (about 12 MB) after the immutable runtime;
+- bakes an exact `winter-frontier` branch marker and rejects a mismatched launch;
+- retains the content-addressed completed-manifest rejection gate;
+- excludes all historical plan directories from the Docker build context; and
+- keeps result encryption, exact counters, shard receipts, and local audit unchanged.
+
+The manifest is `manifest_4e1f968117e18dfce001f105`: 29,707 novel canonical
+multisets, 10,780,076,160 anchored orders, and 109 roughly 100-million-order
+shards. Exact subtraction removed 26,843 already-completed multisets. The
+source-balanced model fixes literal `winter` and includes a separate allocation
+for `possible` extracted from the conspicuous video phrase “not impossible.”
+It does not promote `finish` or short `win`; those remain separate lower-priority
+substring sensitivities so this run has a clean interpretation.
+
+At the measured 14.23M orders/second from the latest L40S run, kernel time is
+about 12.6 minutes. Provisioning and a cold pull are not included. Re-run
+acceptance against the newly published image digest and obtain fresh capacity
+and price immediately before any paid launch.
+
 ## Verdict
 
 The runner is ready for a staged, single-L40S real run: run the four-shard base

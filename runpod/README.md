@@ -93,6 +93,18 @@ network volumes.
 
 ## Prepared production branches
 
+The current production overlay contains exactly one uncompleted job:
+
+| Branch | Manifest | Novel word multisets | Orders | Shards |
+| --- | --- | ---: | ---: | ---: |
+| `winter-frontier` | `manifest_4e1f968117e18dfce001f105` | 29,707 | 10,780,076,160 | 109 |
+
+It fixes `winter` from the description hook and searches both its literal 6/6
+allocation and a bounded `possible <- impossible` video sensitivity. The exact
+coverage matrix is [word-coverage-winter.md](../docs/word-coverage-winter.md).
+Historical plans are deliberately excluded from this image and its build context.
+The image branch marker must equal `PUZZLEGPU_BRANCH=winter-frontier`.
+
 The production image contains deterministic, build-time generated plans:
 
 | Branch | Manifest | Orders | Shards |

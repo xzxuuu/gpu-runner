@@ -41,6 +41,8 @@ jobs:
           tags: ghcr.io/xzxuuu/puzzlegpu:${{ github.sha }}-tuning
           build-args: |
             RUNTIME_IMAGE=${{ env.RUNTIME_IMAGE }}
+            JOB_PATH=plans/winter-frontier
+            JOB_BRANCH=winter-frontier
       - name: Build and push production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:

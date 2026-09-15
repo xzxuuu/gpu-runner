@@ -60,6 +60,8 @@ jobs:
           tags: ${{ steps.image.outputs.production }}
           build-args: |
             RUNTIME_IMAGE=${{ steps.image.outputs.runtime }}
+            JOB_PATH=plans/winter-frontier
+            JOB_BRANCH=winter-frontier
       - name: Write deployment summary
         run: |
           echo '### Runpod images' >> "$GITHUB_STEP_SUMMARY"
