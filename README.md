@@ -28,6 +28,12 @@ The repaired G3 connector frontier subsequently closed 87,780 novel multisets
 (31,853,606,400 anchored orders) with 1,990,871,678 checksum-valid candidates
 and no match. Its content-addressed result is retained in the completed-run ledger.
 
+The corrected G5 prose frontier closed a further 351,180 novel multisets
+(127,436,198,400 anchored orders) with 7,964,773,362 checksum-valid candidates
+and no match. All 1,278 encrypted shard receipts independently audited against
+`manifest_afcf8a89f985f58151ec4be0`; the content-addressed result is retained in
+the completed-run ledger.
+
 The orchestration, schemas, source-integrity checks, CPU crypto reference, artifact
 bundling, cloud-storage adapters, retry semantics, and host side of the vendored
 native crypto have been tested locally. CUDA compilation and execution are verified

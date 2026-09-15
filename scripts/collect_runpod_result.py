@@ -36,7 +36,8 @@ def download(base_url: str, name: str, destination: Path) -> None:
         url,
         headers={
             # Runpod's proxy rejects Python's default urllib user agent.
-            "User-Agent": "puzzlegpu-result-collector/1",
+            # Cloudflare may reject bare library-style agents with error 1010.
+            "User-Agent": "Mozilla/5.0 (compatible; puzzlegpu-result-collector/1)",
             "Accept": "application/octet-stream, application/json;q=0.9, */*;q=0.1",
         },
     )

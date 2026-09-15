@@ -133,3 +133,29 @@ approximately 15.46M and 15.49M orders/second, agree with tuning.
 Both bundles remained encrypted in transit, were decrypted only locally, and were
 audited twice. Both Pods and the temporary volume were deleted; final inventory was
 empty. Approximate GPU allocation cost was `$1.08`, below the `$3` ceiling.
+
+## RTX 4090 promotion and corrected G5 result — 2026-09-15
+
+The corrected G5 build passed host CI, CUDA compilation/CTest, and physical
+acceptance on a Secure RTX 4090 with CUDA 13.0. The immutable images were:
+
+- acceptance: `ghcr.io/xzxuuu/puzzlegpu@sha256:d66cc2be2bacc4c9eca52ebd526c350ad5e59ad9adf885fc11b24288602f0d14`
+- production: `ghcr.io/xzxuuu/puzzlegpu@sha256:562942e6762812077cd8ed5fa98fb5e1315da91ae82a147f942ce50f5999e873`
+
+At the live Secure price of `$0.74/hour`, the production image's synthetic canary
+enumerated 100,154,880 orders in seven worker seconds, or approximately 14.31M
+orders/second. This was faster and materially cheaper per order than the earlier
+L40S full-run measurement, so the already-pulled 4090 Pod was restarted into the
+real G5 branch.
+
+The corrected G5 search completed all 1,278 shards in 8,476 worker seconds. It
+enumerated exactly 127,436,198,400 orders, including 7,964,773,362 checksum-valid
+candidates, at an aggregate rate of approximately 15.03M orders/second. No match
+was found. Idealized worker compute was `$1.742`; cold image pull, acceptance, and
+canary time were additional. The encrypted bundle hash is
+`f4f2e7adaf5bde83fb811a5be018107bcd6a7c3e8587ce0fc4aa7ba85b4de9f8`.
+
+The CMS bundle was downloaded before teardown, decrypted only locally, and every
+receipt was independently audited against `manifest_afcf8a89f985f58151ec4be0`.
+The production Pod was deleted immediately after the audit; final Pod and network
+volume inventories were both empty.
