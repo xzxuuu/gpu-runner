@@ -25,9 +25,9 @@ def test_completed_run_ledger_validates() -> None:
     report = json.loads(result.stdout)
     assert report == {
         "status": "clear",
-        "ledger_id": "runledger_dfaf9de7e1020d1f1db6a1ec",
-        "completed_runs": 12,
-        "real_runs": 11,
+        "ledger_id": "runledger_6d9312b78276b468fb553b10",
+        "completed_runs": 13,
+        "real_runs": 12,
     }
 
 
@@ -64,3 +64,9 @@ def test_video_channel_visual_two_is_rejected() -> None:
     assert result.returncode == 2, result.stderr
     report = json.loads(result.stdout)
     assert report["run_id"] == "run_7c38c5cf64fab037fb5350a4"
+
+
+def test_video_channel_visual_one_is_rejected() -> None:
+    result = run_gate("--reject-manifest", "manifest_e90e4e4227a514e4ad7119e3")
+    assert result.returncode == 2, result.stderr
+    assert json.loads(result.stdout)["run_id"] == "run_6fd118bbad3c6a4120195e84"
