@@ -15,6 +15,12 @@
     "keccak.cuh": "072b0c0807a629138a9e3057e83ac5407f5fd8b604410112970ee5b977e528ac",
     "sha256.cuh": "5fc658ab8c00c4c99d7e9b7c920521fb5bf5c266e76295f03504c172ae429108",
     "sha512.cuh": "9c814aaefe10fde7276a39dcc77f0fde23258be608b2531156c1e4b559560b92"
+  },
+  "local_modifications": {
+    "bip39.cuh": {
+      "upstream_sha256": "2348d587b1dfaeafa6165b561ffd1a9c0fd8233f0ad5e931858ef717ef0e000c",
+      "current_sha256": "19a0d105ab6d91b5847e5928597fa87abf5aea3ce391bba28e3211ff684ec8d9",
+      "reason": "Add parameterized Ethereum BIP44 child derivation while retaining the default-path wrapper."
+    }
   }
 }
-

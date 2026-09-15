@@ -48,6 +48,11 @@ No unit-test mock can replace the physical-GPU acceptance gate.
 4. Update commit and tree in `native/vendor/sally/UPSTREAM.json`.
 5. Recompute every file SHA-256.
 6. Run `scripts/verify_vendor.py`.
+
+Intentional local edits to vendored files must retain the original digest in
+`files` and be declared in `local_modifications` with the matching upstream
+digest, the current digest, and a reason. This keeps the upstream lock honest
+while making reviewed patches fail closed if their bytes change.
 7. Run host vectors, CUDA compile, Compute Sanitizer, planted/negative acceptance, and
    a representative differential shard.
 8. Update `THIRD_PARTY_NOTICES.md` and the changelog.

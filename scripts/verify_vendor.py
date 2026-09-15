@@ -21,10 +21,18 @@ def digest(path: Path) -> str:
 
 def main() -> int:
     lock = json.loads((VENDOR / "UPSTREAM.json").read_text(encoding="utf-8"))
+    modifications = lock.get("local_modifications", {})
     failures: list[str] = []
     for filename, expected in lock["files"].items():
         path = VENDOR / filename
         actual = digest(path) if path.is_file() else "missing"
+        modification = modifications.get(filename)
+        if modification is not None:
+            if modification.get("upstream_sha256") != expected:
+                failures.append(
+                    f"{filename}: local modification upstream hash does not match files lock"
+                )
+            expected = modification.get("current_sha256", "missing-current-sha256")
         if actual != expected:
             failures.append(f"{filename}: {actual} != {expected}")
     actual_wordlist = digest(WORDLIST)
@@ -34,6 +42,7 @@ def main() -> int:
         "vendor_repository": lock["repository"],
         "vendor_commit": lock["commit"],
         "vendor_files": len(lock["files"]),
+        "locally_modified_vendor_files": sorted(modifications),
         "wordlist_sha256": actual_wordlist,
         "status": "ok" if not failures else "failed",
         "failures": failures,
