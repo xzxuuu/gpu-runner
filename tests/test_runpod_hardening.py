@@ -17,6 +17,14 @@ from puzzlegpu.receipts import atomic_write_receipt, build_receipt
 
 
 class RunpodHardeningTests(unittest.TestCase):
+    def test_publish_duplicate_gate_imports_repository_package(self) -> None:
+        root = Path(__file__).parents[1]
+        workflow = (root / ".github/workflows/publish-runpod.yml").read_text()
+        self.assertIn(
+            "PYTHONPATH=src python3 scripts/check_completed_runs.py",
+            workflow,
+        )
+
     def test_deployable_spoken_plans_are_in_docker_context(self) -> None:
         root = Path(__file__).parents[1]
         dockerignore = (root / ".dockerignore").read_text()

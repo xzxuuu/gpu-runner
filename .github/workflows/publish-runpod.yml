@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           manifest_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifest_id"])' "plans/${{ inputs.job_branch }}/manifest.json")"
-          python3 scripts/check_completed_runs.py --reject-manifest "$manifest_id"
+          PYTHONPATH=src python3 scripts/check_completed_runs.py --reject-manifest "$manifest_id"
       - name: Reclaim builder disk
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
