@@ -16,3 +16,9 @@ receipts
 plans/*
 !plans/winter-frontier/
 !plans/winter-frontier/**
+!plans/video-channel-visual-spoken/
+!plans/video-channel-visual-spoken/**
+!plans/video-channel-visual-two/
+!plans/video-channel-visual-two/**
+!plans/video-channel-visual-one/
+!plans/video-channel-visual-one/**

@@ -2,6 +2,17 @@ name: publish-runpod
 
 on:
   workflow_dispatch:
+    inputs:
+      job_branch:
+        description: Content-addressed production job to embed
+        required: true
+        type: choice
+        default: video-channel-visual-spoken
+        options:
+          - video-channel-visual-spoken
+          - video-channel-visual-two
+          - video-channel-visual-one
+          - winter-frontier
 
 permissions:
   contents: read
@@ -60,11 +71,12 @@ jobs:
           tags: ${{ steps.image.outputs.production }}
           build-args: |
             RUNTIME_IMAGE=${{ steps.image.outputs.runtime }}
-            JOB_PATH=plans/winter-frontier
-            JOB_BRANCH=winter-frontier
+            JOB_PATH=plans/${{ inputs.job_branch }}
+            JOB_BRANCH=${{ inputs.job_branch }}
       - name: Write deployment summary
         run: |
           echo '### Runpod images' >> "$GITHUB_STEP_SUMMARY"
           echo '- Runtime: `${{ steps.image.outputs.runtime }}`' >> "$GITHUB_STEP_SUMMARY"
           echo '- Acceptance: `${{ steps.image.outputs.acceptance }}`' >> "$GITHUB_STEP_SUMMARY"
           echo '- Production: `${{ steps.image.outputs.production }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Embedded job: `${{ inputs.job_branch }}`' >> "$GITHUB_STEP_SUMMARY"

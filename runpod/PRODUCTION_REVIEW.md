@@ -1,5 +1,46 @@
 # Production architecture review — 2026-09-14
 
+## 2026-09-15 video-channel addendum
+
+A live reconciliation with `floflo777/open-crypto-puzzles` found a genuinely
+new input channel before another paid launch. Issue 18 contributed five
+contextual on-screen portfolio words (`atom`, `link`, `basic`, `token`,
+`dash`) and two useful literal spoken signals (`possible`, `win`). The three
+new production candidates preserve the fixed anchors, required `fiber` and
+`fork`, exact 6+6 source allocation, distinct identities, and free order.
+
+They are deliberately disjoint by selection rule and have zero multiset
+overlap with every compatible locally retained search:
+
+| Priority | Branch | Manifest | Novel multisets | Orders | Shards | L40S kernel projection* |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | `video-channel-visual-spoken` | `manifest_52642d14bab47f4942454698` | 43,200 | 15,676,416,000 | 158 | 18.1 min |
+| 2 | `video-channel-visual-two` | `manifest_df1cb5a8718efb02e1ef2b51` | 43,200 | 15,676,416,000 | 158 | 18.1 min |
+| 3 | `video-channel-visual-one` | `manifest_e90e4e4227a514e4ad7119e3` | 50,400 | 18,289,152,000 | 184 | 21.1 min |
+
+\*At the completed winter run's approximately 14.45M orders/second; excludes
+cold pull and provisioning. At the historical $1.09/hour L40S rate, idealized
+kernel costs are about $0.33, $0.33, and $0.38. These are not live quotes.
+
+The earlier hook drafts are not launchable: `finish` has historically reported
+coverage in upstream R1/R1b, while the `win` and `possible` drafts used obsolete
+substring provenance. They remain content-addressed preparation records only.
+
+The 2026-09-09 upstream oracle began deriving invalid-checksum phrases after a
+different puzzle used one. That does not silently change this runner's contract:
+Guntis described a MetaMask recovery phrase, and MetaMask documents invalid
+recovery phrases as errors. The paid primary lane therefore retains the BIP39
+checksum gate. A no-checksum sensitivity would cost approximately 16 times as
+many PBKDF2/address derivations and requires a separate manifest, acceptance
+campaign, and explicit budget decision.
+
+The production workflow now takes an allow-listed job choice and defaults to
+the first branch. The Docker build context includes only the completed winter
+artifact and these three prepared video-channel artifacts; it still excludes
+all other historical plans. No paid launch is authorized by a successful image
+build alone: fresh Runpod capacity, CUDA compatibility, price, and a stated
+ceiling remain mandatory.
+
 ## 2026-09-15 winter-frontier addendum
 
 The next image is now a single-job overlay. The former production Dockerfile

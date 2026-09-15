@@ -93,7 +93,21 @@ network volumes.
 
 ## Prepared production branches
 
-The current production overlay contains exactly one uncompleted job:
+The current production overlay selects exactly one job at build time. The next
+three jobs use the newly recovered video channel and are disjoint from one
+another and from locally retained completed multisets:
+
+| Priority | Branch | Manifest | Novel word multisets | Orders | Shards |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | `video-channel-visual-spoken` | `manifest_52642d14bab47f4942454698` | 43,200 | 15,676,416,000 | 158 |
+| 2 | `video-channel-visual-two` | `manifest_df1cb5a8718efb02e1ef2b51` | 43,200 | 15,676,416,000 | 158 |
+| 3 | `video-channel-visual-one` | `manifest_e90e4e4227a514e4ad7119e3` | 50,400 | 18,289,152,000 | 184 |
+
+The default is `video-channel-visual-spoken`. The image branch marker must
+equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and
+completed manifest IDs. Historical hook drafts are not deployment choices.
+
+The most recent completed single-job branch is retained for audit:
 
 | Branch | Manifest | Novel word multisets | Orders | Shards |
 | --- | --- | ---: | ---: | ---: |
@@ -102,8 +116,8 @@ The current production overlay contains exactly one uncompleted job:
 It fixes `winter` from the description hook and searches both its literal 6/6
 allocation and a bounded `possible <- impossible` video sensitivity. The exact
 coverage matrix is [word-coverage-winter.md](../docs/word-coverage-winter.md).
-Historical plans are deliberately excluded from this image and its build context.
-The image branch marker must equal `PUZZLEGPU_BRANCH=winter-frontier`.
+Historical plans other than this completed predecessor are deliberately excluded
+from the image and its build context.
 
 This branch completed negative on 2026-09-15: 109/109 shards,
 10,780,076,160 orders, and 673,734,903 checksum-valid candidates in 746 worker

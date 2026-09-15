@@ -1,8 +1,8 @@
 ARG RUNTIME_IMAGE=ghcr.io/xzxuuu/puzzlegpu@sha256:a3aa57ade269b00bf91d701cf6a2ab66a737222085f88761b7e664a36411aad1
 FROM ${RUNTIME_IMAGE}
 
-ARG JOB_PATH=plans/winter-frontier
-ARG JOB_BRANCH=winter-frontier
+ARG JOB_PATH=plans/video-channel-visual-spoken
+ARG JOB_BRANCH=video-channel-visual-spoken
 
 USER root
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

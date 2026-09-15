@@ -53,6 +53,8 @@ jobs:
           tags: ghcr.io/xzxuuu/puzzlegpu:${{ github.sha }}-production
           build-args: |
             RUNTIME_IMAGE=${{ env.RUNTIME_IMAGE }}
+            JOB_PATH=plans/video-channel-visual-spoken
+            JOB_BRANCH=video-channel-visual-spoken
       - name: Write deployment summary
         run: |
           echo '### Runpod acceptance image' >> "$GITHUB_STEP_SUMMARY"
