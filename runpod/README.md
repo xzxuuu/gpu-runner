@@ -103,14 +103,21 @@ results:
 | 2 | `video-channel-visual-two` | `manifest_df1cb5a8718efb02e1ef2b51` | 43,200 | 15,676,416,000 | 158 |
 | 3 | `video-channel-visual-one` | `manifest_e90e4e4227a514e4ad7119e3` | 50,400 | 18,289,152,000 | 184 |
 
-The next two evidence-faithful branches treat `possible` and `win` as literal
+The two evidence-faithful branches treat `possible` and `win` as literal
 spoken evidence. They are disjoint from each other; exact subtraction also
 removes all retained local evidence and every completed production manifest:
 
 | Priority | Branch | Manifest | Novel word multisets | Prior overlaps removed | Orders | Shards |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |
-| 1 | `video-channel-spoken-two` | `manifest_9a267833308b1ab8c0266a7b` | 4,320 | 0 | 1,567,641,600 | 16 |
-| 2 | `video-channel-spoken-one` | `manifest_c61a7498d0abd004db0c89bb` | 13,928 | 6,232 | 5,054,192,640 | 51 |
+| completed | `video-channel-spoken-two` | `manifest_9a267833308b1ab8c0266a7b` | 4,320 | 0 | 1,567,641,600 | 16 |
+| next | `video-channel-spoken-one` | `manifest_c61a7498d0abd004db0c89bb` | 13,928 | 6,232 | 5,054,192,640 | 51 |
+
+`video-channel-spoken-two` completed on Secure L40S/CUDA 13.0 in 107 worker
+seconds. Both independent local audits agreed on 97,977,292 checksum-valid
+candidates and zero matches. Its encrypted receipt SHA-256 is
+`760e2bb12a4c7d30175bd11470eceacb1c42487cf724a60015d171e8e1391571`.
+The Pod was deleted immediately after collection and live inventory returned
+zero Pods.
 
 The default is `video-channel-spoken-two`. The image branch marker must
 equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and

@@ -1,5 +1,5 @@
 {
-  "ledger_id": "runledger_6d9312b78276b468fb553b10",
+  "ledger_id": "runledger_e3de549cb09675703f44966a",
   "schema": "puzzlegpu.completed-runs/v1",
   "runs": [
     {
@@ -227,6 +227,22 @@
       "outcome": "no_match",
       "matches": 0,
       "encrypted_sha256": "78eb3654cd80049b42fb0bb39f9260f18cfda5df12ecf490b4ac47b5f6be76c6"
+    },
+    {
+      "run_id": "run_51ee4637894873ea5303fb76",
+      "kind": "real",
+      "branch": "video-channel-spoken-two",
+      "completed_date": "2026-09-15",
+      "manifest_id": "manifest_9a267833308b1ab8c0266a7b",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": ["H-NEXT-VIDEO-SPOKEN-TWO"],
+      "enumerated": 1567641600,
+      "checksum_valid": 97977292,
+      "completed_shards": 16,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "760e2bb12a4c7d30175bd11470eceacb1c42487cf724a60015d171e8e1391571"
     }
   ]
 }
