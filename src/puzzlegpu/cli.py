@@ -25,6 +25,7 @@ from .model import Manifest, SearchTask, load_wordlist, write_json
 from .native_format import write_native_batch
 from .planner import Shard, plan_shards
 from .receipts import atomic_write_receipt, build_receipt, load_receipts
+from .vendor import verify_vendor_lock
 
 ROOT = Path(os.environ.get("PUZZLEGPU_ROOT", Path(__file__).resolve().parents[2]))
 _SOURCE_WORDLIST = ROOT / "assets" / "bip39-english.txt"
@@ -187,13 +188,7 @@ def command_doctor(args: argparse.Namespace) -> int:
         "native_present": args.native.exists(),
     }
     if vendor_lock.is_file():
-        lock = json.loads(vendor_lock.read_text(encoding="utf-8"))
-        vendor_failures: list[str] = []
-        for filename, expected in lock["files"].items():
-            path = vendor_lock.parent / filename
-            actual = file_sha256(path)
-            if actual != expected:
-                vendor_failures.append(f"{filename}: {actual} != {expected}")
+        lock, vendor_failures = verify_vendor_lock(vendor_lock)
         failures.extend(vendor_failures)
         report["vendor_commit"] = lock["commit"]
         report["vendor_hashes"] = vendor_failures if vendor_failures else "ok"
