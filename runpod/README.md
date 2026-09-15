@@ -127,7 +127,16 @@ Its Pod and temporary EU-RO-1 volume were deleted immediately after verification
 
 The default is now `video-channel-spoken-one`. The image branch marker must
 equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and
-completed manifest IDs. Historical hook drafts are not deployment choices.
+completed manifest IDs. The superseded `win` and `possible` hook drafts are not
+deployment choices.
+
+The exact `finished -> finish` title-hook closure subsequently completed on
+Secure L40S/CUDA 13.0: 47/47 shards, 4,670,265,600 orders, 291,902,227
+checksum-valid candidates, and zero matches in 315 worker seconds. Its encrypted
+receipt SHA-256 is
+`108957cfa369021399c5ac0bd8dda614c4c80d74cb4d4a5fe4a32b5295c81542`.
+This closes the strongest remaining direct title sensitivity despite uncertainty
+about overlap with an unauditable historical upstream run.
 
 The most recent completed single-job branch is retained for audit:
 
