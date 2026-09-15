@@ -25,9 +25,9 @@ def test_completed_run_ledger_validates() -> None:
     report = json.loads(result.stdout)
     assert report == {
         "status": "clear",
-        "ledger_id": "runledger_44ebac293fa9b303d1d68842",
-        "completed_runs": 16,
-        "real_runs": 15,
+        "ledger_id": "runledger_195e4b3edd39603626f17056",
+        "completed_runs": 17,
+        "real_runs": 16,
     }
 
 
