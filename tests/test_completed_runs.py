@@ -25,9 +25,9 @@ def test_completed_run_ledger_validates() -> None:
     report = json.loads(result.stdout)
     assert report == {
         "status": "clear",
-        "ledger_id": "runledger_22af3a6d302a55dd70c8cc68",
-        "completed_runs": 9,
-        "real_runs": 8,
+        "ledger_id": "runledger_16cc9bbb406e4abfb93c65e1",
+        "completed_runs": 10,
+        "real_runs": 9,
     }
 
 
@@ -43,3 +43,10 @@ def test_unknown_assumption_is_clear() -> None:
     result = run_gate("--reject-assumption", "H-NOT-YET-RUN")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["status"] == "clear"
+
+
+def test_winter_frontier_is_rejected() -> None:
+    result = run_gate("--reject-manifest", "manifest_4e1f968117e18dfce001f105")
+    assert result.returncode == 2, result.stderr
+    report = json.loads(result.stdout)
+    assert report["run_id"] == "run_9fc39c8a0bb81ac54af76c0f"

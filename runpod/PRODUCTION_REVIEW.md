@@ -26,6 +26,15 @@ about 12.6 minutes. Provisioning and a cold pull are not included. Re-run
 acceptance against the newly published image digest and obtain fresh capacity
 and price immediately before any paid launch.
 
+The gated execution then completed on Secure L40S/CUDA 13.0. Acceptance passed
+against digest `e1234d855c5e96c9013fb063ae8d06a02abb4526a06759f11544e40de9ea4f03`.
+Production digest `4753d9709acd90673dd8d4b33b940905cb64a20a4f992c9f3eb1f4414ec1b86e`
+completed all 109 shards in 746 worker seconds: 10,780,076,160 enumerated,
+673,734,903 checksum-valid, zero matches. The encrypted bundle SHA-256 is
+`338f29e0945a892ef3499f6d7b7ab003690c3989c05782696be7ddceb18291ca`.
+Collection and a second local audit agreed exactly. Both temporary Pods were
+terminated and final Runpod inventory was empty.
+
 ## Verdict
 
 The runner is ready for a staged, single-L40S real run: run the four-shard base

@@ -1,5 +1,5 @@
 {
-  "ledger_id": "runledger_22af3a6d302a55dd70c8cc68",
+  "ledger_id": "runledger_16cc9bbb406e4abfb93c65e1",
   "schema": "puzzlegpu.completed-runs/v1",
   "runs": [
     {
@@ -157,6 +157,24 @@
       "outcome": "no_match",
       "matches": 0,
       "encrypted_sha256": "9ba4842aad3fb895efe6f988297a6bc6fad811cacea8d57ef92e15e8f348de2e"
+    },
+    {
+      "run_id": "run_9fc39c8a0bb81ac54af76c0f",
+      "kind": "real",
+      "branch": "winter-frontier",
+      "completed_date": "2026-09-15",
+      "manifest_id": "manifest_4e1f968117e18dfce001f105",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": [
+        "H-NEXT-WINTER-FRONTIER"
+      ],
+      "enumerated": 10780076160,
+      "checksum_valid": 673734903,
+      "completed_shards": 109,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "338f29e0945a892ef3499f6d7b7ab003690c3989c05782696be7ddceb18291ca"
     }
   ]
 }

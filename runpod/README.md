@@ -105,6 +105,13 @@ coverage matrix is [word-coverage-winter.md](../docs/word-coverage-winter.md).
 Historical plans are deliberately excluded from this image and its build context.
 The image branch marker must equal `PUZZLEGPU_BRANCH=winter-frontier`.
 
+This branch completed negative on 2026-09-15: 109/109 shards,
+10,780,076,160 orders, and 673,734,903 checksum-valid candidates in 746 worker
+seconds. The encrypted evidence hash is
+`338f29e0945a892ef3499f6d7b7ab003690c3989c05782696be7ddceb18291ca`.
+It is recorded as `run_9fc39c8a0bb81ac54af76c0f` and the production
+entrypoint now rejects it through the completed-work ledger.
+
 The production image contains deterministic, build-time generated plans:
 
 | Branch | Manifest | Orders | Shards |
