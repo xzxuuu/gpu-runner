@@ -119,7 +119,7 @@ candidates and zero matches. Its encrypted receipt SHA-256 is
 The Pod was deleted immediately after collection and live inventory returned
 zero Pods.
 
-The default is `video-channel-spoken-two`. The image branch marker must
+The default is now `video-channel-spoken-one`. The image branch marker must
 equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and
 completed manifest IDs. Historical hook drafts are not deployment choices.
 
