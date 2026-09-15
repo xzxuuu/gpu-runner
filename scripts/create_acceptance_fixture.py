@@ -24,14 +24,17 @@ from puzzlegpu.planner import plan_shards
 WORDLIST = ROOT / "assets" / "bip39-english.txt"
 
 
-def vector(label: str = "puzzlegpu-acceptance") -> tuple[bytes, tuple[str, ...], str]:
+def vector(
+    label: str = "puzzlegpu-acceptance",
+    derivation_path: str = "m/44'/60'/0'/0/0",
+) -> tuple[bytes, tuple[str, ...], str]:
     words = load_wordlist(WORDLIST)
     for counter in range(1, 10_000):
         entropy = hashlib.sha256(f"{label}-{counter}".encode()).digest()[:16]
         indices = entropy_to_indices(entropy)
         if len(set(indices)) == 12:
             mnemonic = entropy_to_mnemonic(entropy, words)
-            return entropy, tuple(mnemonic.split()), derive_address(mnemonic)
+            return entropy, tuple(mnemonic.split()), derive_address(mnemonic, derivation_path)
     raise AssertionError("could not produce an acceptance vector")
 
 
@@ -71,6 +74,7 @@ def write_case(
     tasks: list[dict[str, object]],
     *,
     target_orders: int = 100,
+    derivation_path: str = "m/44'/60'/0'/0/0",
 ) -> Manifest:
     case = root / name
     case.mkdir(parents=True, exist_ok=True)
@@ -79,6 +83,7 @@ def write_case(
         tasks=tasks,
         wordlist_path=WORDLIST,
         metadata={"acceptance_fixture": name},
+        derivation_path=derivation_path,
     )
     manifest_path = case / "manifest.json"
     write_json(manifest_path, raw)
@@ -102,6 +107,15 @@ def main() -> int:
         "forbidden_positions": {},
     }
     planted = write_case(args.output, "planted", address, [task])
+    index_one_path = "m/44'/60'/0'/0/1"
+    index_one_address = derive_address(" ".join(words), index_one_path)
+    planted_index_one = write_case(
+        args.output,
+        "planted-index-one",
+        index_one_address,
+        [task],
+        derivation_path=index_one_path,
+    )
     negative = write_case(args.output, "negative", "0x" + "00" * 20, [task])
     rank = next(
         index
@@ -184,6 +198,9 @@ def main() -> int:
         "expected_orders": planted.expected_orders,
         "planted_manifest_id": planted.manifest_id,
         "negative_manifest_id": negative.manifest_id,
+        "index_one_address": index_one_address,
+        "index_one_derivation_path": index_one_path,
+        "index_one_manifest_id": planted_index_one.manifest_id,
         "repeated_mnemonic": " ".join(repeated_words),
         "repeated_address": repeated_address,
         "repeated_native_rank": repeated_rank,
