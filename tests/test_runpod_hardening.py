@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -33,7 +34,7 @@ class RunpodHardeningTests(unittest.TestCase):
     def test_supervisor_is_directly_executable(self) -> None:
         root = Path(__file__).parents[1]
         result = subprocess.run(
-            [str(root / ".venv/bin/python"), str(root / "scripts/runpod_supervisor.py"), "--help"],
+            [sys.executable, str(root / "scripts/runpod_supervisor.py"), "--help"],
             cwd=root,
             check=False,
             capture_output=True,
