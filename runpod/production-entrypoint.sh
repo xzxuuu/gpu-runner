@@ -38,6 +38,9 @@ case "$branch" in
   g5-repaired)
     job_dir="/opt/puzzlegpu/jobs/g5-repaired"
     ;;
+  g5-repeated-there)
+    job_dir="/opt/puzzlegpu/jobs/g5-repeated-there"
+    ;;
   synthetic-canary)
     job_dir="$private_dir/synthetic-canary"
     python3 /opt/puzzlegpu/scripts/create_benchmark_fixture.py "$job_dir" \

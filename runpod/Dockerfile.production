@@ -16,6 +16,7 @@ COPY plans/literal-repeat-base /opt/puzzlegpu/jobs/literal-repeat-base
 COPY plans/literal-repeat-assurance-addition /opt/puzzlegpu/jobs/literal-repeat-assurance-addition
 COPY plans/g3-repaired /opt/puzzlegpu/jobs/g3-repaired
 COPY plans/g5-repaired /opt/puzzlegpu/jobs/g5-repaired
+COPY plans/g5-repeated-there /opt/puzzlegpu/jobs/g5-repeated-there
 RUN if [ ! -f /opt/puzzlegpu/jobs/g5-repaired/manifest.json ]; then \
       python3 -c 'import gzip,shutil; src="/opt/puzzlegpu/jobs/g5-repaired/manifest.json.gz"; dst="/opt/puzzlegpu/jobs/g5-repaired/manifest.json"; i=gzip.open(src,"rb"); o=open(dst,"wb"); shutil.copyfileobj(i,o); i.close(); o.close()'; \
     fi
