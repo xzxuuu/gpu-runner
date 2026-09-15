@@ -25,9 +25,9 @@ def test_completed_run_ledger_validates() -> None:
     report = json.loads(result.stdout)
     assert report == {
         "status": "clear",
-        "ledger_id": "runledger_195e4b3edd39603626f17056",
-        "completed_runs": 17,
-        "real_runs": 16,
+        "ledger_id": "runledger_2a9a488f9830f69b75bcd057",
+        "completed_runs": 18,
+        "real_runs": 17,
     }
 
 
@@ -88,3 +88,9 @@ def test_finish_hook_is_rejected() -> None:
     result = run_gate("--reject-manifest", "manifest_c8099036d2e26e7a578ce8f9")
     assert result.returncode == 2, result.stderr
     assert json.loads(result.stdout)["run_id"] == "run_50a204d471de5626ee728fda"
+
+
+def test_atomic_master_evidence_is_rejected() -> None:
+    result = run_gate("--reject-manifest", "manifest_f01d56030a66ff8c262a15f5")
+    assert result.returncode == 2, result.stderr
+    assert json.loads(result.stdout)["run_id"] == "run_ba8e629c74206f8b1ff6aefb"

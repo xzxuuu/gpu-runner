@@ -1,5 +1,5 @@
 {
-  "ledger_id": "runledger_195e4b3edd39603626f17056",
+  "ledger_id": "runledger_2a9a488f9830f69b75bcd057",
   "schema": "puzzlegpu.completed-runs/v1",
   "runs": [
     {
@@ -291,6 +291,22 @@
       "outcome": "no_match",
       "matches": 0,
       "encrypted_sha256": "88476be0b3f2be490bbba777fdc4dcfba3a2c2fc5b5fdce3e0e22c20f7ae9fde"
+    },
+    {
+      "run_id": "run_ba8e629c74206f8b1ff6aefb",
+      "kind": "real",
+      "branch": "atomic-master-evidence",
+      "completed_date": "2026-09-15",
+      "manifest_id": "manifest_f01d56030a66ff8c262a15f5",
+      "plan_id": null,
+      "model_id": null,
+      "assumption_ids": ["H-NEXT-ATOMIC-ETH-MASTER"],
+      "enumerated": 11292099840,
+      "checksum_valid": 705771793,
+      "completed_shards": 114,
+      "outcome": "no_match",
+      "matches": 0,
+      "encrypted_sha256": "8059075a707db22870d201ba793aa549b400067b50d6aedb0cc71bb39db188a6"
     }
   ]
 }
