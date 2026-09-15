@@ -192,6 +192,20 @@ and diagnose before crossing it.
 
 ## Production launch contract
 
+The next prepared job is `multi-path-evidence`, manifest
+`manifest_71ebe127c63f18cf08e371d6`. It preserves the exact 31,118-task,
+11,292,099,840-order evidence frontier used for the completed default, index-one,
+and Atomic-master searches, while excluding those three completed paths. Each
+checksum-valid mnemonic is converted to a BIP39 seed once, then checked against
+six manifest-bound BIP44 paths: account 1, change 1, and address indices 2–5.
+The native `MATCH` protocol carries the exact winning path and the independent
+CPU auditor rejects missing, unknown, or incorrectly derived path attribution.
+
+Do not launch production from a host-only estimate. First run the acceptance
+overlay, which plants its hit on the fourth path, then measure 1-, 4-, and 8-path
+negative fixtures on the intended GPU. Production proceeds only when the six-path
+projection, including startup and collection margin, is at most `$1.00`.
+
 Before provisioning anything, run the completed-work gate against every stable
 identifier in the proposed job. A duplicate exits with status 2 and must not be
 launched:

@@ -199,7 +199,7 @@ class SearchTask:
 class Manifest:
     manifest_id: str
     target_address: str
-    derivation_path: str
+    derivation_paths: tuple[str, ...]
     passphrase: str
     wordlist_sha256: str
     tasks: tuple[SearchTask, ...]
@@ -226,9 +226,12 @@ class Manifest:
         target = raw.get("target")
         if not isinstance(target, dict):
             raise ValueError("manifest target must be an object")
-        target_keys = {"network", "address", "derivation_path", "passphrase"}
-        if set(target) != target_keys:
-            raise ValueError("manifest target must contain exactly the v1 target fields")
+        single_target_keys = {"network", "address", "derivation_path", "passphrase"}
+        multi_target_keys = {"network", "address", "derivation_paths", "passphrase"}
+        if set(target) not in {frozenset(single_target_keys), frozenset(multi_target_keys)}:
+            raise ValueError(
+                "manifest target must contain exactly one derivation_path or derivation_paths"
+            )
         supplied_address = target.get("address")
         if not isinstance(supplied_address, str):
             raise ValueError("target address must be a string")
@@ -239,16 +242,26 @@ class Manifest:
             raise ValueError("target address must use canonical lowercase hexadecimal")
         if target.get("network") != "ethereum-mainnet":
             raise ValueError("CUDA v1 supports only ethereum-mainnet")
-        path_value = target.get("derivation_path")
-        if not isinstance(path_value, str) or (
-            path_value != "m" and not ETHEREUM_BIP44_PATH.fullmatch(path_value)
+        raw_paths = (
+            [target["derivation_path"]]
+            if "derivation_path" in target
+            else target["derivation_paths"]
+        )
+        if (
+            not isinstance(raw_paths, list)
+            or not 1 <= len(raw_paths) <= 16
+            or not all(isinstance(path, str) for path in raw_paths)
+            or len(raw_paths) != len(set(raw_paths))
         ):
-            raise ValueError(
-                "CUDA supports the Atomic Ethereum master path m or canonical "
-                "Ethereum BIP44 paths m/44'/60'/account'/change/index"
-            )
+            raise ValueError("derivation paths must be 1..16 unique canonical strings")
         from .crypto import parse_derivation_path
-        parse_derivation_path(path_value)
+        for path_value in raw_paths:
+            if path_value != "m" and not ETHEREUM_BIP44_PATH.fullmatch(path_value):
+                raise ValueError(
+                    "CUDA supports the Atomic Ethereum master path m or canonical "
+                    "Ethereum BIP44 paths m/44'/60'/account'/change/index"
+                )
+            parse_derivation_path(path_value)
         passphrase = target.get("passphrase", "")
         if passphrase != "":
             raise ValueError("CUDA v1 supports only an empty BIP39 passphrase")
@@ -288,7 +301,7 @@ class Manifest:
         return cls(
             manifest_id=computed_manifest_id,
             target_address=address,
-            derivation_path=path_value,
+            derivation_paths=tuple(raw_paths),
             passphrase=passphrase,
             wordlist_sha256=expected_wordlist_hash,
             tasks=tasks,
@@ -299,6 +312,12 @@ class Manifest:
     def expected_orders(self) -> int:
         return sum(task.expected_orders for task in self.tasks)
 
+    @property
+    def derivation_path(self) -> str:
+        if len(self.derivation_paths) != 1:
+            raise ValueError("multi-path manifest has no singular derivation_path")
+        return self.derivation_paths[0]
+
 
 def build_manifest(
     *,
@@ -307,20 +326,28 @@ def build_manifest(
     wordlist_path: Path,
     metadata: dict[str, Any] | None = None,
     derivation_path: str = DEFAULT_PATH,
+    derivation_paths: list[str] | tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     normalized_address = target_address.lower()
     if not ETH_ADDRESS.fullmatch(normalized_address):
         raise ValueError("target address must be 0x followed by 40 hexadecimal digits")
     wordset = frozenset(load_wordlist(wordlist_path))
     normalized_tasks = [SearchTask.from_dict(task, wordset).to_dict() for task in tasks]
+    if derivation_paths is not None and derivation_path != DEFAULT_PATH:
+        raise ValueError("choose derivation_path or derivation_paths, not both")
+    paths = list(derivation_paths) if derivation_paths is not None else None
+    target: dict[str, Any] = {
+        "network": "ethereum-mainnet",
+        "address": normalized_address,
+        "passphrase": "",
+    }
+    if paths is None:
+        target["derivation_path"] = derivation_path
+    else:
+        target["derivation_paths"] = paths
     body: dict[str, Any] = {
         "schema": SCHEMA,
-        "target": {
-            "network": "ethereum-mainnet",
-            "address": normalized_address,
-            "derivation_path": derivation_path,
-            "passphrase": "",
-        },
+        "target": target,
         "wordlist": {
             "language": "english",
             "sha256": sha256_hex(wordlist_path.read_bytes()),

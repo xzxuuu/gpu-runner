@@ -52,6 +52,7 @@ struct Candidate {
 struct DeviceMatch {
     int found;
     uint32_t task_slot;
+    uint32_t path_slot;
     uint64_t rank;
     uint8_t entropy[16];
     uint8_t address[20];
@@ -67,7 +68,10 @@ struct BatchFile {
     std::string shard_id;
     std::array<uint8_t, 20> target{};
     uint64_t expected_orders = 0;
-    std::vector<uint32_t> derivation_path;
+    std::vector<std::string> derivation_path_names;
+    std::vector<uint32_t> derivation_paths;
+    std::vector<uint32_t> derivation_path_lengths;
+    uint32_t derivation_path_count = 0;
     std::vector<HostTask> tasks;
 };
 
@@ -168,14 +172,24 @@ BatchFile load_batch(const std::string& path) {
         if (line.empty()) continue;
         const std::vector<std::string> fields = split(line, '\t');
         if (line_number == 1) {
-            if (fields.size() != 7 || fields[0] != "PGBATCH" || fields[1] != "3") {
+            if (fields.size() != 7 || fields[0] != "PGBATCH" || fields[1] != "4") {
                 throw std::runtime_error("invalid PGBATCH header");
             }
             batch.manifest_id = fields[2];
             batch.shard_id = fields[3];
             batch.target = parse_address(fields[4]);
             batch.expected_orders = parse_u64(fields[5], "expected_orders");
-            batch.derivation_path = parse_derivation_path(fields[6]);
+            batch.derivation_path_names = split(fields[6], ';');
+            if (batch.derivation_path_names.empty() || batch.derivation_path_names.size() > 16u) {
+                throw std::runtime_error("derivation path count must be in 1..16");
+            }
+            for (const std::string& path_name : batch.derivation_path_names) {
+                const auto path = parse_derivation_path(path_name);
+                batch.derivation_path_lengths.push_back(static_cast<uint32_t>(path.size()));
+                batch.derivation_paths.insert(batch.derivation_paths.end(), path.begin(), path.end());
+                batch.derivation_paths.resize(batch.derivation_paths.size() + (5u - path.size()), 0u);
+            }
+            batch.derivation_path_count = static_cast<uint32_t>(batch.derivation_path_names.size());
             continue;
         }
         if (fields.size() != 7 || fields[0] != "TASK") {
@@ -451,26 +465,33 @@ __global__ void derive_and_compare(
     const uint8_t* seeds,
     uint32_t count,
     const uint8_t* target,
-    const uint32_t* derivation_path,
-    uint32_t derivation_path_len,
+    const uint32_t* derivation_paths,
+    const uint32_t* derivation_path_lengths,
+    uint32_t derivation_path_count,
     DeviceMatch* result) {
     const uint32_t first = blockIdx.x * blockDim.x + threadIdx.x;
     const uint32_t stride = gridDim.x * blockDim.x;
     for (uint32_t index = first; index < count; index += stride) {
         if (result->found) return;
         uint8_t address[20], private_key[32];
-        seed_to_eth_path(seeds + static_cast<size_t>(index) * 64u, derivation_path, derivation_path_len,
-                         address, private_key);
-        bool equal = true;
+        for (uint32_t path_slot = 0; path_slot < derivation_path_count; ++path_slot) {
+            if (result->found) return;
+            const uint32_t* path = derivation_paths + static_cast<size_t>(path_slot) * 5u;
+            seed_to_eth_path(seeds + static_cast<size_t>(index) * 64u, path,
+                             derivation_path_lengths == nullptr ? 5u : derivation_path_lengths[path_slot],
+                             address, private_key);
+            bool equal = true;
 #pragma unroll
-        for (int byte = 0; byte < 20; ++byte) equal = equal && address[byte] == target[byte];
-        if (equal && atomicCAS(&result->found, 0, 1) == 0) {
-            result->task_slot = candidates[index].task_slot;
-            result->rank = candidates[index].rank;
+            for (int byte = 0; byte < 20; ++byte) equal = equal && address[byte] == target[byte];
+            if (equal && atomicCAS(&result->found, 0, 1) == 0) {
+                result->task_slot = candidates[index].task_slot;
+                result->path_slot = path_slot;
+                result->rank = candidates[index].rank;
 #pragma unroll
-            for (int byte = 0; byte < 16; ++byte) result->entropy[byte] = candidates[index].entropy[byte];
+                for (int byte = 0; byte < 16; ++byte) result->entropy[byte] = candidates[index].entropy[byte];
 #pragma unroll
-            for (int byte = 0; byte < 20; ++byte) result->address[byte] = address[byte];
+                for (int byte = 0; byte < 20; ++byte) result->address[byte] = address[byte];
+            }
         }
     }
 }
@@ -494,13 +515,20 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
 
     uint8_t* device_target = nullptr;
     uint32_t* device_path = nullptr;
+    uint32_t* device_path_lengths = nullptr;
     cuda_check(cudaMalloc(&device_target, 20), "cudaMalloc target");
     cuda_check(cudaMemcpy(device_target, input.target.data(), 20, cudaMemcpyHostToDevice), "upload target");
-    if (!input.derivation_path.empty()) {
-        cuda_check(cudaMalloc(&device_path, sizeof(uint32_t) * input.derivation_path.size()), "cudaMalloc path");
-        cuda_check(cudaMemcpy(device_path, input.derivation_path.data(),
-                              sizeof(uint32_t) * input.derivation_path.size(), cudaMemcpyHostToDevice),
+    if (!input.derivation_paths.empty()) {
+        cuda_check(cudaMalloc(&device_path, sizeof(uint32_t) * input.derivation_paths.size()), "cudaMalloc path");
+        cuda_check(cudaMemcpy(device_path, input.derivation_paths.data(),
+                              sizeof(uint32_t) * input.derivation_paths.size(), cudaMemcpyHostToDevice),
                    "upload path");
+        cuda_check(cudaMalloc(&device_path_lengths,
+                              sizeof(uint32_t) * input.derivation_path_lengths.size()),
+                   "cudaMalloc path lengths");
+        cuda_check(cudaMemcpy(device_path_lengths, input.derivation_path_lengths.data(),
+                              sizeof(uint32_t) * input.derivation_path_lengths.size(),
+                              cudaMemcpyHostToDevice), "upload path lengths");
     }
 
     uint64_t total_allowed = 0;
@@ -574,7 +602,7 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
                 cuda_check(cudaGetLastError(), "launch derive_seeds");
                 derive_and_compare<<<crypto_blocks, kThreads>>>(
                     device_candidates, device_seeds, valid_count, device_target, device_path,
-                    static_cast<uint32_t>(input.derivation_path.size()), device_match);
+                    device_path_lengths, input.derivation_path_count, device_match);
                 cuda_check(cudaGetLastError(), "launch derive_and_compare");
                 cuda_check(cudaDeviceSynchronize(), "crypto sync");
                 cuda_check(cudaMemcpy(&match, device_match, sizeof(match), cudaMemcpyDeviceToHost), "read match");
@@ -617,12 +645,17 @@ int run(const BatchFile& input, int device, uint32_t batch_tasks, uint32_t capac
     cuda_check(cudaMemset(device_target, 0, 20), "scrub target");
     cudaFree(device_target);
     cudaFree(device_path);
+    cudaFree(device_path_lengths);
 
     const double elapsed = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - started).count();
     if (found) {
+        if (match.path_slot >= input.derivation_path_names.size()) {
+            throw std::runtime_error("GPU returned invalid derivation path slot");
+        }
         std::cout << "MATCH\t" << matched_task << "\t" << match.rank << "\t"
-                  << hex(match.entropy, 16) << "\t" << hex(match.address, 20) << "\n";
+                  << hex(match.entropy, 16) << "\t" << hex(match.address, 20) << "\t"
+                  << input.derivation_path_names[match.path_slot] << "\n";
         std::cout << "RESULT\tmatch\t" << total_allowed << "\t" << total_valid
                   << "\t" << elapsed << "\n";
         return 0;
@@ -706,9 +739,10 @@ int run_rail(
                 65535u, std::max<uint32_t>(1u, (valid_count + kThreads - 1) / kThreads));
             derive_seeds<<<crypto_blocks, kThreads>>>(device_candidates, valid_count, device_seeds);
             cuda_check(cudaGetLastError(), "launch rail derive_seeds");
+            const uint32_t* no_path_lengths = nullptr;
             derive_and_compare<<<crypto_blocks, kThreads>>>(
-                device_candidates, device_seeds, valid_count, device_target, device_path, 5u,
-                device_match);
+                device_candidates, device_seeds, valid_count, device_target, device_path,
+                no_path_lengths, 1u, device_match);
             cuda_check(cudaGetLastError(), "launch rail derive_and_compare");
             cuda_check(cudaDeviceSynchronize(), "rail crypto sync");
             cuda_check(cudaMemcpy(&match, device_match, sizeof(match), cudaMemcpyDeviceToHost), "read rail match");

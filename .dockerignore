@@ -32,3 +32,5 @@ plans/*
 !plans/index-one-evidence/**
 !plans/atomic-master-evidence/
 !plans/atomic-master-evidence/**
+!plans/multi-path-evidence/
+!plans/multi-path-evidence/**

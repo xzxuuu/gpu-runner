@@ -9,6 +9,7 @@ on:
         type: choice
         default: atomic-master-evidence
         options:
+          - multi-path-evidence
           - atomic-master-evidence
           - index-one-evidence
           - hook-finish

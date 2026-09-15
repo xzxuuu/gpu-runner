@@ -9,14 +9,19 @@
     "schema": {"const": "puzzlegpu.manifest/v1"},
     "target": {
       "type": "object",
-      "required": ["network", "address", "derivation_path", "passphrase"],
+      "required": ["network", "address", "passphrase"],
       "properties": {
         "network": {"const": "ethereum-mainnet"},
         "address": {"type": "string", "pattern": "^0x[0-9a-f]{40}$"},
-        "derivation_path": {"type": "string", "pattern": "^(m|m/44'/60'/(0|[1-9][0-9]*)'/(0|[1-9][0-9]*)/(0|[1-9][0-9]*))$"},
+        "derivation_path": {"$ref": "#/$defs/derivationPath"},
+        "derivation_paths": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "#/$defs/derivationPath"}},
         "passphrase": {"const": ""}
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {"required": ["derivation_path"], "not": {"required": ["derivation_paths"]}},
+        {"required": ["derivation_paths"], "not": {"required": ["derivation_path"]}}
+      ]
     },
     "wordlist": {
       "type": "object",
@@ -78,5 +83,8 @@
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "derivationPath": {"type": "string", "pattern": "^(m|m/44'/60'/(0|[1-9][0-9]*)'/(0|[1-9][0-9]*)/(0|[1-9][0-9]*))$"}
+  }
 }

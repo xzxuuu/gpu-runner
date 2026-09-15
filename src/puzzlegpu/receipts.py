@@ -102,8 +102,13 @@ def validate_receipt(raw: dict[str, Any]) -> None:
             raise ValueError("receipt match records must be objects")
         base_fields = {"task_id", "mnemonic", "address"}
         cuda_fields = base_fields | {"rank", "entropy", "cpu_verified"}
-        expected_fields = cuda_fields if raw["backend"] == "cuda" else base_fields
-        if set(match) != expected_fields:
+        allowed_cuda_fields = {frozenset(cuda_fields), frozenset(cuda_fields | {"derivation_path"})}
+        expected_fields = (
+            {frozenset(base_fields), frozenset(base_fields | {"derivation_path"})}
+            if raw["backend"] != "cuda"
+            else allowed_cuda_fields
+        )
+        if frozenset(match) not in expected_fields:
             raise ValueError(
                 f"{raw['backend']} match record must contain exactly its v1 fields"
             )
@@ -114,6 +119,8 @@ def validate_receipt(raw: dict[str, Any]) -> None:
             raise ValueError("receipt match address must be lowercase Ethereum hex")
         if not isinstance(match.get("mnemonic"), str):
             raise ValueError("receipt match must include its mnemonic")
+        if "derivation_path" in match and not isinstance(match["derivation_path"], str):
+            raise ValueError("receipt derivation_path must be a string")
         if raw["backend"] == "cuda":
             rank = match.get("rank")
             if isinstance(rank, bool) or not isinstance(rank, int) or rank < 0:
@@ -124,6 +131,8 @@ def validate_receipt(raw: dict[str, Any]) -> None:
                 raise ValueError("CUDA receipt match entropy must be 128-bit lowercase hex")
             if match.get("cpu_verified") is not True:
                 raise ValueError("CUDA receipt match must be CPU verified")
+            if "derivation_path" in match and not isinstance(match["derivation_path"], str):
+                raise ValueError("CUDA receipt derivation_path must be a string")
     if raw["status"] == "match" and not raw.get("matches"):
         raise ValueError("match receipt has no matches")
     if raw["status"] == "no_match" and raw.get("matches"):

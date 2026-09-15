@@ -37,15 +37,17 @@ def run_tasks(
                 valid += 1
                 if derive:
                     mnemonic = " ".join(words)
-                    address = derive_address(mnemonic, manifest.derivation_path)
-                    if address == manifest.target_address:
-                        matches.append(
-                            {
+                    for path in manifest.derivation_paths:
+                        address = derive_address(mnemonic, path)
+                        if address == manifest.target_address:
+                            match = {
                                 "task_id": task.task_id,
                                 "mnemonic": mnemonic,
                                 "address": address,
                             }
-                        )
+                            if len(manifest.derivation_paths) > 1:
+                                match["derivation_path"] = path
+                            matches.append(match)
             if max_orders is not None and enumerated >= max_orders:
                 return CpuResult(
                     enumerated=enumerated,

@@ -368,7 +368,7 @@ class ExecutionAndReceiptTests(unittest.TestCase):
             )
             lines = output.read_text().splitlines()
             header = lines[0].split("\t")
-            self.assertEqual(header[1], "3")
+            self.assertEqual(header[1], "4")
             self.assertEqual(header[5], "6")
             self.assertEqual(header[6], "m/44'/60'/0'/0/0")
             self.assertEqual(lines[1].split("\t")[3], "6")

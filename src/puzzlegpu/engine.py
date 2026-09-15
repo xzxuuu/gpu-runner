@@ -73,7 +73,7 @@ def run_native(
         if fields[0] == "MATCH":
             if result_line is not None:
                 raise RuntimeError("native engine emitted MATCH after RESULT")
-            if len(fields) != 5:
+            if len(fields) != 6:
                 raise RuntimeError("native engine emitted malformed MATCH record")
             if not re.fullmatch(r"task_[0-9a-f]{24}", fields[1]):
                 raise RuntimeError("native engine emitted invalid MATCH task ID")
@@ -81,6 +81,8 @@ def run_native(
                 raise RuntimeError("native engine emitted invalid MATCH entropy")
             if not re.fullmatch(r"[0-9a-f]{40}", fields[4]):
                 raise RuntimeError("native engine emitted invalid MATCH address")
+            if not re.fullmatch(r"m(?:/[0-9]+'?){5}", fields[5]) and fields[5] != "m":
+                raise RuntimeError("native engine emitted invalid MATCH derivation path")
             if not re.fullmatch(r"(?:0|[1-9][0-9]*)", fields[2]):
                 raise RuntimeError("native engine emitted invalid MATCH rank")
             matches.append(
@@ -89,6 +91,7 @@ def run_native(
                     "rank": int(fields[2]),
                     "entropy": fields[3],
                     "address": "0x" + fields[4],
+                    "derivation_path": fields[5],
                 }
             )
         elif fields[0] == "RESULT":

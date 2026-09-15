@@ -42,12 +42,12 @@ def write_native_batch(
         "\t".join(
             (
                 "PGBATCH",
-                "3",
+                "4",
                 manifest.manifest_id,
                 shard.shard_id,
                 manifest.target_address[2:],
                 str(shard.expected_orders),
-                manifest.derivation_path,
+                ";".join(manifest.derivation_paths),
             )
         )
     ]

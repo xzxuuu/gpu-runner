@@ -31,7 +31,12 @@ class RunpodHardeningTests(unittest.TestCase):
         workflow = (root / ".github/workflows/publish-runpod.yml").read_text()
         self.assertIn("Reject completed production job", workflow)
         self.assertIn("check_completed_runs.py --reject-manifest", workflow)
-        for branch in ("video-channel-spoken-two", "video-channel-spoken-one", "hook-finish"):
+        for branch in (
+            "multi-path-evidence",
+            "video-channel-spoken-two",
+            "video-channel-spoken-one",
+            "hook-finish",
+        ):
             self.assertIn(f"- {branch}", workflow)
             self.assertIn(f"!plans/{branch}/", dockerignore)
             self.assertIn(f"!plans/{branch}/**", dockerignore)

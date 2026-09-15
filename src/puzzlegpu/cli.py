@@ -399,7 +399,14 @@ def _verify_native_matches(
         if len(entropy) != 16:
             raise RuntimeError("native MATCH entropy is not 128 bits")
         mnemonic = entropy_to_mnemonic(entropy, wordlist)
-        address = derive_address(mnemonic, manifest.derivation_path)
+        path = str(
+            item.get("derivation_path", manifest.derivation_paths[0])
+            if len(manifest.derivation_paths) == 1
+            else item["derivation_path"]
+        )
+        if path not in manifest.derivation_paths:
+            raise RuntimeError("native MATCH references a path outside the manifest")
+        address = derive_address(mnemonic, path)
         if address != item["address"] or address != manifest.target_address:
             raise RuntimeError("CPU re-verification rejected native MATCH")
         try:

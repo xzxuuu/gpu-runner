@@ -75,6 +75,7 @@ def write_case(
     *,
     target_orders: int = 100,
     derivation_path: str = "m/44'/60'/0'/0/0",
+    derivation_paths: list[str] | None = None,
 ) -> Manifest:
     case = root / name
     case.mkdir(parents=True, exist_ok=True)
@@ -84,6 +85,7 @@ def write_case(
         wordlist_path=WORDLIST,
         metadata={"acceptance_fixture": name},
         derivation_path=derivation_path,
+        derivation_paths=derivation_paths,
     )
     manifest_path = case / "manifest.json"
     write_json(manifest_path, raw)
@@ -124,6 +126,23 @@ def main() -> int:
         atomic_master_address,
         [task],
         derivation_path=atomic_master_path,
+    )
+    multi_paths = [
+        "m/44'/60'/1'/0/0",
+        "m/44'/60'/0'/1/0",
+        "m/44'/60'/0'/0/2",
+        "m/44'/60'/0'/0/3",
+        "m/44'/60'/0'/0/4",
+        "m/44'/60'/0'/0/5",
+    ]
+    multi_match_path = multi_paths[3]
+    multi_address = derive_address(" ".join(words), multi_match_path)
+    planted_multi_path = write_case(
+        args.output,
+        "planted-multi-path",
+        multi_address,
+        [task],
+        derivation_paths=multi_paths,
     )
     negative = write_case(args.output, "negative", "0x" + "00" * 20, [task])
     rank = next(
@@ -213,6 +232,10 @@ def main() -> int:
         "atomic_master_address": atomic_master_address,
         "atomic_master_derivation_path": atomic_master_path,
         "atomic_master_manifest_id": planted_atomic_master.manifest_id,
+        "multi_path_address": multi_address,
+        "multi_match_path": multi_match_path,
+        "multi_paths": multi_paths,
+        "multi_path_manifest_id": planted_multi_path.manifest_id,
         "repeated_mnemonic": " ".join(repeated_words),
         "repeated_address": repeated_address,
         "repeated_native_rank": repeated_rank,

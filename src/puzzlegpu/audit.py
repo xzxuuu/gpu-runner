@@ -63,7 +63,14 @@ def validate_receipt_for_shard(
             raise ValueError(f"receipt {shard_id} match violates a forbidden position")
         if match["address"] != manifest.target_address:
             raise ValueError(f"receipt {shard_id} match has the wrong target address")
-        if derive_address(match["mnemonic"], manifest.derivation_path) != manifest.target_address:
+        path = match.get("derivation_path")
+        if path is None:
+            if len(manifest.derivation_paths) != 1:
+                raise ValueError(f"receipt {shard_id} multi-path match omits its path")
+            path = manifest.derivation_paths[0]
+        if path not in manifest.derivation_paths:
+            raise ValueError(f"receipt {shard_id} match path is outside its manifest")
+        if derive_address(match["mnemonic"], path) != manifest.target_address:
             raise ValueError(f"receipt {shard_id} match fails independent derivation")
         if receipt["backend"] == "cuda":
             if wordlist is None:

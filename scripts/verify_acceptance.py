@@ -30,6 +30,8 @@ def verify_acceptance(root: Path) -> None:
         cases.append(("cuda-planted-index-one", "planted-index-one", "cuda"))
     if (root / "fixtures/planted-atomic-master/manifest.json").exists():
         cases.append(("cuda-planted-atomic-master", "planted-atomic-master", "cuda"))
+    if (root / "fixtures/planted-multi-path/manifest.json").exists():
+        cases.append(("cuda-planted-multi-path", "planted-multi-path", "cuda"))
     if (root / "fixtures/negative-repeat/manifest.json").exists():
         cases.extend(
             [
@@ -101,6 +103,22 @@ def verify_acceptance(root: Path) -> None:
                 raise ValueError(f"Atomic master fixture {field} mismatch")
         if atomic_match["cpu_verified"] is not True:
             raise ValueError("Atomic master fixture must be CPU verified")
+    if "cuda-planted-multi-path" in receipts:
+        multi = receipts["cuda-planted-multi-path"]
+        if multi["status"] != "match" or len(multi["matches"]) != 1:
+            raise ValueError("multi-path fixture must recover exactly one match")
+        multi_match = multi["matches"][0]
+        for field, fixture_field in (
+            ("address", "multi_path_address"),
+            ("mnemonic", "mnemonic"),
+            ("entropy", "entropy"),
+            ("rank", "native_rank"),
+            ("derivation_path", "multi_match_path"),
+        ):
+            if multi_match[field] != fixture[fixture_field]:
+                raise ValueError(f"multi-path fixture {field} mismatch")
+        if multi_match["cpu_verified"] is not True:
+            raise ValueError("multi-path fixture must be CPU verified")
     if "cpu-negative-repeat" in receipts:
         repeat_cpu = receipts["cpu-negative-repeat"]
         repeat_cuda = receipts["cuda-negative-repeat"]

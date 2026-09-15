@@ -88,6 +88,21 @@ export PYTHONPATH="$runner_root/src${PYTHONPATH:+:$PYTHONPATH}"
   --plan "$work_dir/fixtures/planted-atomic-master/plan" \
   --receipts "$work_dir/cuda-planted-atomic-master"
 
+# Prove one PBKDF2 seed is checked against an ordered manifest-bound path set,
+# and that the fourth path is reported for independent CPU reconstruction.
+"$python_bin" -m puzzlegpu.cli run-cuda \
+  "$work_dir/fixtures/planted-multi-path/manifest.json" \
+  --plan "$work_dir/fixtures/planted-multi-path/plan" \
+  --receipts "$work_dir/cuda-planted-multi-path" \
+  --native "$native_bin" \
+  --batch-tasks "$production_batch_tasks" \
+  --capacity "$production_capacity" \
+  --success-on-no-match
+"$python_bin" -m puzzlegpu.cli audit \
+  "$work_dir/fixtures/planted-multi-path/manifest.json" \
+  --plan "$work_dir/fixtures/planted-multi-path/plan" \
+  --receipts "$work_dir/cuda-planted-multi-path"
+
 # Repeated-word fixtures prove that raw occurrence ranks are canonically
 # deduplicated on-device and that the resulting coverage matches the CPU loop.
 for backend in cpu cuda; do
