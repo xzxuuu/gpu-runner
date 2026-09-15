@@ -65,6 +65,22 @@ M9HD void seed_to_eth(const uint8_t seed[64], uint8_t addr_out[20], uint8_t priv
     uint8_t kh[32]; keccak256(kh, pub, 64);
     for(int i=0;i<20;i++) addr_out[i]=kh[12+i];
 }
+M9HD void seed_to_eth_path(const uint8_t seed[64], const uint32_t* path, uint32_t path_len,
+                           uint8_t addr_out[20], uint8_t priv_out[32]){
+    hmac512_ctx ctx; hmac512_init(&ctx, (const uint8_t*)"Bitcoin seed", 12);
+    uint8_t I[64]; hmac512_compute(&ctx, seed, 64, I);
+    uint8_t k[32], c[32];
+    for(int i=0;i<32;i++){ k[i]=I[i]; c[i]=I[32+i]; }
+    for(uint32_t lvl=0; lvl<path_len; lvl++){
+        uint8_t k2[32], c2[32];
+        bip32_ckd(k,c,path[lvl],k2,c2);
+        for(int i=0;i<32;i++){ k[i]=k2[i]; c[i]=c2[i]; }
+    }
+    for(int i=0;i<32;i++) priv_out[i]=k[i];
+    uint8_t pub[64]; priv_to_pub64(priv_out, pub);
+    uint8_t kh[32]; keccak256(kh, pub, 64);
+    for(int i=0;i<20;i++) addr_out[i]=kh[12+i];
+}
 // Full pipeline (CPU path + host re-verification failsafe).
 M9HD void bip39_to_eth(const uint8_t* ent, int ent_bytes,
                        const uint8_t* passphrase, uint32_t passlen,

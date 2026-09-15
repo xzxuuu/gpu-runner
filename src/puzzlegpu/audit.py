@@ -63,7 +63,7 @@ def validate_receipt_for_shard(
             raise ValueError(f"receipt {shard_id} match violates a forbidden position")
         if match["address"] != manifest.target_address:
             raise ValueError(f"receipt {shard_id} match has the wrong target address")
-        if derive_address(match["mnemonic"]) != manifest.target_address:
+        if derive_address(match["mnemonic"], manifest.derivation_path) != manifest.target_address:
             raise ValueError(f"receipt {shard_id} match fails independent derivation")
         if receipt["backend"] == "cuda":
             if wordlist is None:

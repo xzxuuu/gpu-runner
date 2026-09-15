@@ -7,6 +7,7 @@ from coincurve import PrivateKey
 from Crypto.Hash import keccak
 
 CURVE_ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+DEFAULT_DERIVATION_PATH = "m/44'/60'/0'/0/0"
 PATH = (44 | 0x80000000, 60 | 0x80000000, 0 | 0x80000000, 0, 0)
 VECTOR_MNEMONIC = " ".join(["abandon"] * 11 + ["about"])
 VECTOR_ADDRESS = "0x9858effd232b4033e47d90003d41ec34ecaeda94"
@@ -37,7 +38,27 @@ def entropy_to_mnemonic(entropy: bytes, wordlist: tuple[str, ...]) -> str:
     return " ".join(wordlist[index] for index in entropy_to_indices(entropy))
 
 
-def derive_address(mnemonic: str) -> str:
+def parse_derivation_path(path: str) -> tuple[int, ...]:
+    """Parse a canonical absolute BIP32 path into uint32 child numbers."""
+    parts = path.split("/")
+    if not parts or parts[0] != "m" or len(parts) < 2:
+        raise ValueError("derivation path must be an absolute path beginning with m/")
+    children: list[int] = []
+    for component in parts[1:]:
+        hardened = component.endswith("'")
+        digits = component[:-1] if hardened else component
+        if not digits or not digits.isascii() or not digits.isdigit():
+            raise ValueError(f"invalid derivation path component: {component!r}")
+        if len(digits) > 1 and digits[0] == "0":
+            raise ValueError("derivation path components must use canonical decimal form")
+        value = int(digits)
+        if value >= 0x80000000:
+            raise ValueError("derivation path component exceeds the BIP32 child range")
+        children.append(value | (0x80000000 if hardened else 0))
+    return tuple(children)
+
+
+def derive_address(mnemonic: str, path: str = DEFAULT_DERIVATION_PATH) -> str:
     seed = hashlib.pbkdf2_hmac("sha512", mnemonic.encode(), b"mnemonic", 2048)
     digest = hmac.new(b"Bitcoin seed", seed, hashlib.sha512).digest()
     private = int.from_bytes(digest[:32], "big")
@@ -45,7 +66,7 @@ def derive_address(mnemonic: str) -> str:
     if not 0 < private < CURVE_ORDER:
         raise ValueError("invalid BIP32 master private key")
 
-    for child_number in PATH:
+    for child_number in parse_derivation_path(path):
         if child_number & 0x80000000:
             data = b"\x00" + private.to_bytes(32, "big")
         else:

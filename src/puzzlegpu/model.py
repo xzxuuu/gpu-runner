@@ -11,7 +11,8 @@ from .enumeration import candidate_count
 
 SCHEMA = "puzzlegpu.manifest/v1"
 ETH_ADDRESS = re.compile(r"^0x[0-9a-f]{40}$")
-HARD_CODED_PATH = "m/44'/60'/0'/0/0"
+DEFAULT_PATH = "m/44'/60'/0'/0/0"
+ETHEREUM_BIP44_PATH = re.compile(r"^m/44'/60'/(?:0|[1-9][0-9]*)'/(?:0|[1-9][0-9]*)/(?:0|[1-9][0-9]*)$")
 ASSUMPTION_ID = re.compile(r"^H-[A-Z0-9]+(?:-[A-Z0-9]+)*$")
 
 
@@ -239,8 +240,10 @@ class Manifest:
         if target.get("network") != "ethereum-mainnet":
             raise ValueError("CUDA v1 supports only ethereum-mainnet")
         path_value = target.get("derivation_path")
-        if path_value != HARD_CODED_PATH:
-            raise ValueError(f"CUDA v1 supports only {HARD_CODED_PATH}")
+        if not isinstance(path_value, str) or not ETHEREUM_BIP44_PATH.fullmatch(path_value):
+            raise ValueError("CUDA supports canonical Ethereum BIP44 paths m/44'/60'/account'/change/index")
+        from .crypto import parse_derivation_path
+        parse_derivation_path(path_value)
         passphrase = target.get("passphrase", "")
         if passphrase != "":
             raise ValueError("CUDA v1 supports only an empty BIP39 passphrase")
@@ -298,6 +301,7 @@ def build_manifest(
     tasks: list[dict[str, Any]],
     wordlist_path: Path,
     metadata: dict[str, Any] | None = None,
+    derivation_path: str = DEFAULT_PATH,
 ) -> dict[str, Any]:
     normalized_address = target_address.lower()
     if not ETH_ADDRESS.fullmatch(normalized_address):
@@ -309,7 +313,7 @@ def build_manifest(
         "target": {
             "network": "ethereum-mainnet",
             "address": normalized_address,
-            "derivation_path": HARD_CODED_PATH,
+            "derivation_path": derivation_path,
             "passphrase": "",
         },
         "wordlist": {

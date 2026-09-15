@@ -34,13 +34,21 @@ def fixture_task() -> dict[str, object]:
     }
 
 
-def write_fixture(directory: Path, *, target: str | None = None) -> tuple[Path, Path, Manifest]:
-    _, _, planted_target = unique_vector()
+def write_fixture(
+    directory: Path,
+    *,
+    target: str | None = None,
+    derivation_path: str = "m/44'/60'/0'/0/0",
+) -> tuple[Path, Path, Manifest]:
+    _, words, planted_target = unique_vector()
+    if target is None and derivation_path != "m/44'/60'/0'/0/0":
+        planted_target = derive_address(" ".join(words), derivation_path)
     raw = build_manifest(
         target_address=target or planted_target,
         tasks=[fixture_task()],
         wordlist_path=WORDLIST_PATH,
         metadata={"fixture": True},
+        derivation_path=derivation_path,
     )
     manifest_path = directory / "manifest.json"
     write_json(manifest_path, raw)

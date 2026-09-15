@@ -11,7 +11,13 @@ from common import WORDLIST_PATH, fixture_task, planted_mnemonic, unique_vector,
 from puzzlegpu.audit import audit_receipts
 from puzzlegpu.cli import _verify_native_matches, load_shards
 from puzzlegpu.cpu_backend import run_tasks
-from puzzlegpu.crypto import VECTOR_ADDRESS, VECTOR_MNEMONIC, derive_address, selftest
+from puzzlegpu.crypto import (
+    VECTOR_ADDRESS,
+    VECTOR_MNEMONIC,
+    derive_address,
+    parse_derivation_path,
+    selftest,
+)
 from puzzlegpu.enumeration import (
     candidate_at_native_rank,
     candidate_count,
@@ -305,6 +311,39 @@ class ExecutionAndReceiptTests(unittest.TestCase):
                     wordlist=load_wordlist(WORDLIST_PATH),
                 )
 
+    def test_non_default_derivation_path_is_manifest_bound_and_cpu_verified(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            path = "m/44'/60'/0'/0/1"
+            _, plan_directory, manifest = write_fixture(
+                directory, derivation_path=path
+            )
+            self.assertEqual(manifest.derivation_path, path)
+            self.assertEqual(
+                parse_derivation_path(path),
+                (2147483692, 2147483708, 2147483648, 0, 1),
+            )
+            words = load_wordlist(WORDLIST_PATH)
+            result = run_tasks(
+                manifest,
+                manifest.tasks,
+                {word: index for index, word in enumerate(words)},
+            )
+            self.assertEqual(len(result.matches), 1)
+            shard = load_shards(plan_directory, manifest)[0]
+            output = directory / "index-one.pgbatch"
+            write_native_batch(
+                output,
+                manifest,
+                shard,
+                manifest.tasks,
+                {word: index for index, word in enumerate(words)},
+            )
+            self.assertEqual(
+                output.read_text().splitlines()[0].split("\t")[6],
+                "2147483692,2147483708,2147483648,0,1",
+            )
+
     def test_native_batch_has_audited_coverage_header(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
@@ -320,7 +359,10 @@ class ExecutionAndReceiptTests(unittest.TestCase):
                 {word: index for index, word in enumerate(words)},
             )
             lines = output.read_text().splitlines()
-            self.assertEqual(lines[0].split("\t")[-1], "6")
+            header = lines[0].split("\t")
+            self.assertEqual(header[1], "2")
+            self.assertEqual(header[5], "6")
+            self.assertEqual(header[6], "2147483692,2147483708,2147483648,0,0")
             self.assertEqual(lines[1].split("\t")[3], "6")
 
 

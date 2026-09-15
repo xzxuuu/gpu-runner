@@ -37,7 +37,7 @@ def run_tasks(
                 valid += 1
                 if derive:
                     mnemonic = " ".join(words)
-                    address = derive_address(mnemonic)
+                    address = derive_address(mnemonic, manifest.derivation_path)
                     if address == manifest.target_address:
                         matches.append(
                             {
@@ -59,4 +59,3 @@ def run_tasks(
         matches=tuple(matches),
         elapsed_seconds=time.monotonic() - started,
     )
-

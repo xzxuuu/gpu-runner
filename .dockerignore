@@ -28,3 +28,5 @@ plans/*
 !plans/video-channel-spoken-one/**
 !plans/hook-finish/
 !plans/hook-finish/**
+!plans/index-one-evidence/
+!plans/index-one-evidence/**

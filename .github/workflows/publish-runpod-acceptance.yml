@@ -53,8 +53,8 @@ jobs:
           tags: ghcr.io/xzxuuu/puzzlegpu:${{ github.sha }}-production
           build-args: |
             RUNTIME_IMAGE=${{ env.RUNTIME_IMAGE }}
-            JOB_PATH=plans/hook-finish
-            JOB_BRANCH=hook-finish
+            JOB_PATH=plans/index-one-evidence
+            JOB_BRANCH=index-one-evidence
       - name: Write deployment summary
         run: |
           echo '### Runpod acceptance image' >> "$GITHUB_STEP_SUMMARY"
