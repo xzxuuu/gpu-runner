@@ -159,3 +159,27 @@ The CMS bundle was downloaded before teardown, decrypted only locally, and every
 receipt was independently audited against `manifest_afcf8a89f985f58151ec4be0`.
 The production Pod was deleted immediately after the audit; final Pod and network
 volume inventories were both empty.
+
+## Cross-source repeated-`there` G5 result — 2026-09-15
+
+The corrected repeat-aware build passed host CI, CUDA CI, and physical acceptance
+on a Secure RTX 4090. The immutable acceptance and production images were:
+
+- acceptance: `ghcr.io/xzxuuu/puzzlegpu@sha256:7c8fa30736a77edcbec33ae587d4a6abc2d315f59b033d5208e2c12c992e7a8a`
+- production: `ghcr.io/xzxuuu/puzzlegpu@sha256:90926ebf33bd525523429a6586cc74eefcdb9a30d17d5334934f3d2779a9d7d2`
+
+The first production allocation, a Secure RTX 4090 in EUR-IS-2 at `$0.74/hour`,
+never started the container: system logs ended in repeated registry
+`unexpected EOF` errors while pulling the image. It was terminated without
+enumerating any search orders. A fresh capacity check preceded a retry on a
+Secure L40S in US-MO-1 at `$1.09/hour`.
+
+The L40S completed all 15 shards in 101 worker seconds, enumerating exactly
+1,437,004,800 unique anchored orders and 89,807,250 checksum-valid candidates
+at approximately 14.23M orders/second. No match was found. Idealized worker
+compute was approximately `$0.031`. The encrypted bundle hash is
+`9ba4842aad3fb895efe6f988297a6bc6fad811cacea8d57ef92e15e8f348de2e`.
+
+The CMS bundle was downloaded before teardown, decrypted only locally, and every
+receipt independently audited against `manifest_ef82a0b8d4bec1b958c7d146`.
+Both production allocations were deleted after their definitive outcomes.

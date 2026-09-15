@@ -34,6 +34,12 @@ and no match. All 1,278 encrypted shard receipts independently audited against
 `manifest_afcf8a89f985f58151ec4be0`; the content-addressed result is retained in
 the completed-run ledger.
 
+The separated cross-source repeated-`there` G5 cell closed all 7,920 novel
+multisets (1,437,004,800 unique anchored orders) with 89,807,250 checksum-valid
+candidates and no match. All 15 encrypted shard receipts independently audited
+against `manifest_ef82a0b8d4bec1b958c7d146`; the content-addressed result is in
+the same duplicate-prevention ledger.
+
 The orchestration, schemas, source-integrity checks, CPU crypto reference, artifact
 bundling, cloud-storage adapters, retry semantics, and host side of the vendored
 native crypto have been tested locally. CUDA compilation and execution are verified
