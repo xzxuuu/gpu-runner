@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.collect_runpod_result import collect
+
+
+def budget_seconds(hourly_price: str, ceiling_usd: str) -> int:
+    try:
+        price = Decimal(hourly_price)
+        ceiling = Decimal(ceiling_usd)
+    except InvalidOperation as error:
+        raise ValueError("price and ceiling must be decimal numbers") from error
+    if price <= 0 or ceiling <= 0:
+        raise ValueError("price and ceiling must be positive")
+    return int((ceiling / price * 3600).to_integral_value(rounding=ROUND_FLOOR))
 
 
 def terminate_pod(pod_id: str, api_key: str) -> None:
@@ -73,9 +85,20 @@ def main() -> None:
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--job", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--max-total-seconds", type=int, required=True)
+    parser.add_argument("--max-total-seconds", type=int)
+    parser.add_argument("--hourly-price")
+    parser.add_argument("--ceiling-usd")
     parser.add_argument("--poll-seconds", type=int, default=15)
     args = parser.parse_args()
+    if args.max_total_seconds is not None and (args.hourly_price or args.ceiling_usd):
+        parser.error("use --max-total-seconds or --hourly-price with --ceiling-usd, not both")
+    if args.max_total_seconds is None:
+        if not args.hourly_price or not args.ceiling_usd:
+            parser.error("provide --max-total-seconds or both --hourly-price and --ceiling-usd")
+        try:
+            args.max_total_seconds = budget_seconds(args.hourly_price, args.ceiling_usd)
+        except ValueError as error:
+            parser.error(str(error))
     if not 60 <= args.max_total_seconds <= 14400:
         parser.error("--max-total-seconds must be in 60..14400")
     if not 1 <= args.poll_seconds <= 60:

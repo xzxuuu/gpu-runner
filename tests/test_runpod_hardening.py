@@ -17,6 +17,13 @@ from puzzlegpu.receipts import atomic_write_receipt, build_receipt
 
 
 class RunpodHardeningTests(unittest.TestCase):
+    def test_supervisor_derives_hard_deadline_from_budget(self) -> None:
+        from scripts.runpod_supervisor import budget_seconds
+
+        self.assertEqual(budget_seconds("1.09", "0.75"), 2477)
+        with self.assertRaisesRegex(ValueError, "positive"):
+            budget_seconds("0", "0.75")
+
     def test_production_entrypoint_has_machine_enforced_bounds(self) -> None:
         root = Path(__file__).parents[1]
         entrypoint = (root / "runpod/production-entrypoint.sh").read_text()

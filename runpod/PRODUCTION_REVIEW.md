@@ -190,7 +190,7 @@ The corrected design has three independent bounds:
 
 - `timeout` terminates CUDA work at `PUZZLEGPU_MAX_RUN_SECONDS`;
 - the sanitized result server exits after `PUZZLEGPU_RESULT_TTL_SECONDS` instead
-  of serving forever; and
+  of serving forever (an exposure bound, not a billing release); and
 - `runpod_supervisor.py` owns the exact Pod ID and calls the Runpod DELETE endpoint
   in `finally`, whether collection succeeds, fails, times out, or is interrupted.
 
@@ -198,6 +198,8 @@ The supervisor's API credential remains local. Receipts remain recoverable from
 the network volume if termination precedes collection. Future paid launches are
 no-go unless the bounded image passes CI and physical lifecycle validation and the
 external supervisor is already armed with a deadline derived from the live price.
+Physical lifecycle testing confirmed that PID 1 exit can leave the Pod resource in
+`RUNNING`; only the authenticated termination path is accepted as the cost control.
 
 - A private network volume supplies cross-Pod receipt durability.
 - A restart with the same branch, manifest, plan, and run directory revalidates and

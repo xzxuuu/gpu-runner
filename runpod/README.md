@@ -225,12 +225,16 @@ RUNPOD_API_KEY='local-restricted-key' .venv/bin/python scripts/runpod_supervisor
   --key work/private/receipt-decryption-key.pem \
   --job work/literal-base-production \
   --output work/collected-base-YYYYMMDD \
-  --max-total-seconds 2700
+  --hourly-price 1.09 \
+  --ceiling-usd 0.75
 ```
 
 The API key stays on the operator machine and must never be injected into the Pod
-or written to the repository. Set the total deadline from the stated price ceiling:
-`floor(ceiling_usd / hourly_price * 3600)`, with a smaller operational margin.
+or written to the repository. The supervisor computes the hard deadline as
+`floor(ceiling_usd / hourly_price * 3600)` and unconditionally attempts deletion.
+The bounded in-container result server limits exposure and retry behavior; physical
+testing proved that PID 1 exit alone does not release a Runpod Pod, so it is not a
+billing control.
 
 Accept no result unless this prints `"status": "verified"`, its manifest and
 counts agree with the table, every shard is complete, and the CPU audit succeeds.
