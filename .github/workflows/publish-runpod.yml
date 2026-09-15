@@ -7,8 +7,10 @@ on:
         description: Content-addressed production job to embed
         required: true
         type: choice
-        default: video-channel-visual-spoken
+        default: video-channel-spoken-two
         options:
+          - video-channel-spoken-two
+          - video-channel-spoken-one
           - video-channel-visual-spoken
           - video-channel-visual-two
           - video-channel-visual-one

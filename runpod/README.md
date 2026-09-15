@@ -93,9 +93,9 @@ network volumes.
 
 ## Prepared production branches
 
-The current production overlay selects exactly one job at build time. The next
-three jobs use the newly recovered video channel and are disjoint from one
-another and from locally retained completed multisets:
+The current production overlay selects exactly one job at build time. The three
+visual-channel branches below completed with independently audited no-match
+results:
 
 | Priority | Branch | Manifest | Novel word multisets | Orders | Shards |
 | ---: | --- | --- | ---: | ---: | ---: |
@@ -103,7 +103,16 @@ another and from locally retained completed multisets:
 | 2 | `video-channel-visual-two` | `manifest_df1cb5a8718efb02e1ef2b51` | 43,200 | 15,676,416,000 | 158 |
 | 3 | `video-channel-visual-one` | `manifest_e90e4e4227a514e4ad7119e3` | 50,400 | 18,289,152,000 | 184 |
 
-The default is `video-channel-visual-spoken`. The image branch marker must
+The next two evidence-faithful branches treat `possible` and `win` as literal
+spoken evidence. They are disjoint from each other; exact subtraction also
+removes all retained local evidence and every completed production manifest:
+
+| Priority | Branch | Manifest | Novel word multisets | Prior overlaps removed | Orders | Shards |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | `video-channel-spoken-two` | `manifest_9a267833308b1ab8c0266a7b` | 4,320 | 0 | 1,567,641,600 | 16 |
+| 2 | `video-channel-spoken-one` | `manifest_c61a7498d0abd004db0c89bb` | 13,928 | 6,232 | 5,054,192,640 | 51 |
+
+The default is `video-channel-spoken-two`. The image branch marker must
 equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and
 completed manifest IDs. Historical hook drafts are not deployment choices.
 
