@@ -179,6 +179,26 @@ That model has now completed negative over all 807,288,405 paths.
 
 ## Resilience and operations review
 
+### 2026-09-15 cost-containment correction
+
+The former production entrypoint wrote a complete encrypted result and then
+`exec`'d an unbounded Python HTTP server. Consequently, a missed operator cleanup
+left an idle L40S allocated after useful work ended. The stated dollar ceiling was
+procedural rather than machine-enforced.
+
+The corrected design has three independent bounds:
+
+- `timeout` terminates CUDA work at `PUZZLEGPU_MAX_RUN_SECONDS`;
+- the sanitized result server exits after `PUZZLEGPU_RESULT_TTL_SECONDS` instead
+  of serving forever; and
+- `runpod_supervisor.py` owns the exact Pod ID and calls the Runpod DELETE endpoint
+  in `finally`, whether collection succeeds, fails, times out, or is interrupted.
+
+The supervisor's API credential remains local. Receipts remain recoverable from
+the network volume if termination precedes collection. Future paid launches are
+no-go unless the bounded image passes CI and physical lifecycle validation and the
+external supervisor is already armed with a deadline derived from the live price.
+
 - A private network volume supplies cross-Pod receipt durability.
 - A restart with the same branch, manifest, plan, and run directory revalidates and
   skips completed shards; an interrupted shard repeats from its start.

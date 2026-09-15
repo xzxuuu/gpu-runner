@@ -4,7 +4,9 @@ set -uo pipefail
 result_dir="${PUZZLEGPU_ACCEPTANCE_DIR:-/work/acceptance}"
 public_dir="$result_dir/public"
 result_port="${PUZZLEGPU_RESULT_PORT:-8000}"
+result_ttl_seconds="${PUZZLEGPU_RESULT_TTL_SECONDS:-180}"
 mkdir -p "$result_dir" "$public_dir"
+[[ "$result_ttl_seconds" =~ ^[0-9]+$ && "$result_ttl_seconds" -ge 30 && "$result_ttl_seconds" -le 1800 ]] || exit 64
 
 {
   echo "puzzlegpu Runpod acceptance starting"
@@ -27,4 +29,5 @@ fi
 date -u +"finished_at=%Y-%m-%dT%H:%M:%SZ" \
   | tee -a "$result_dir/environment.log" "$public_dir/environment.log"
 echo "Acceptance finished; serving the sanitized result on port $result_port."
-exec python3 -m http.server "$result_port" --bind 0.0.0.0 --directory "$public_dir"
+exec python3 /opt/puzzlegpu/scripts/serve_bounded_results.py \
+  --port "$result_port" --directory "$public_dir" --ttl-seconds "$result_ttl_seconds"

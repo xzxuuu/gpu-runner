@@ -6,6 +6,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from common import WORDLIST_PATH, fixture_task
 
@@ -15,6 +16,65 @@ from puzzlegpu.receipts import atomic_write_receipt, build_receipt
 
 
 class RunpodHardeningTests(unittest.TestCase):
+    def test_production_entrypoint_has_machine_enforced_bounds(self) -> None:
+        root = Path(__file__).parents[1]
+        entrypoint = (root / "runpod/production-entrypoint.sh").read_text()
+        self.assertIn("PUZZLEGPU_MAX_RUN_SECONDS", entrypoint)
+        self.assertIn("timeout --signal=TERM --kill-after=30s", entrypoint)
+        self.assertIn("PUZZLEGPU_RESULT_TTL_SECONDS", entrypoint)
+        self.assertIn("serve_bounded_results.py", entrypoint)
+        self.assertNotIn("python3 -m http.server", entrypoint)
+        for name in ("acceptance", "benchmark", "tuning"):
+            helper = (root / f"runpod/{name}-entrypoint.sh").read_text()
+            self.assertIn("PUZZLEGPU_RESULT_TTL_SECONDS", helper)
+            self.assertIn("serve_bounded_results.py", helper)
+            self.assertNotIn("python3 -m http.server", helper)
+
+    def test_supervisor_is_directly_executable(self) -> None:
+        root = Path(__file__).parents[1]
+        result = subprocess.run(
+            [str(root / ".venv/bin/python"), str(root / "scripts/runpod_supervisor.py"), "--help"],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--max-total-seconds", result.stdout)
+
+    def test_supervisor_terminates_after_successful_collection(self) -> None:
+        from scripts import runpod_supervisor
+
+        expected = {"status": "verified"}
+        with (
+            mock.patch.object(runpod_supervisor, "result_ready", return_value=True),
+            mock.patch.object(runpod_supervisor, "collect", return_value=expected),
+            mock.patch.object(runpod_supervisor, "terminate_pod") as terminate,
+        ):
+            result = runpod_supervisor.supervise(
+                pod_id="exact-pod", base_url="https://example.invalid", api_key="secret",
+                key=Path("key"), job=Path("job"), output=Path("output"),
+                max_total_seconds=60, poll_seconds=1,
+            )
+        self.assertEqual(result, expected)
+        terminate.assert_called_once_with("exact-pod", "secret")
+
+    def test_supervisor_terminates_when_collection_fails(self) -> None:
+        from scripts import runpod_supervisor
+
+        with (
+            mock.patch.object(runpod_supervisor, "result_ready", return_value=True),
+            mock.patch.object(runpod_supervisor, "collect", side_effect=ValueError("bad receipt")),
+            mock.patch.object(runpod_supervisor, "terminate_pod") as terminate,
+            self.assertRaisesRegex(ValueError, "bad receipt"),
+        ):
+            runpod_supervisor.supervise(
+                pod_id="exact-pod", base_url="https://example.invalid", api_key="secret",
+                key=Path("key"), job=Path("job"), output=Path("output"),
+                max_total_seconds=60, poll_seconds=1,
+            )
+        terminate.assert_called_once_with("exact-pod", "secret")
+
     def test_encrypted_result_round_trip_and_independent_audit(self) -> None:
         from scripts.collect_runpod_result import collect
         from scripts.summarize_receipts import summarize

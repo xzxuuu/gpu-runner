@@ -3,7 +3,13 @@ set -euo pipefail
 
 result_dir="${PUZZLEGPU_TUNING_DIR:-/work/tuning}"
 port="${PUZZLEGPU_RESULT_PORT:-8000}"
+result_ttl_seconds="${PUZZLEGPU_RESULT_TTL_SECONDS:-180}"
 mkdir -p "$result_dir/public" "$result_dir/private"
+[[ "$result_ttl_seconds" =~ ^[0-9]+$ && "$result_ttl_seconds" -ge 30 && "$result_ttl_seconds" -le 1800 ]] || exit 64
+serve() {
+  exec python3 /opt/puzzlegpu/scripts/serve_bounded_results.py \
+    --port "$port" --directory "$result_dir/public" --ttl-seconds "$result_ttl_seconds"
+}
 python3 /opt/puzzlegpu/scripts/create_benchmark_fixture.py "$result_dir/private/fixture"
 python3 -m puzzlegpu.cli export-native \
   "$result_dir/private/fixture/manifest.json" \
@@ -24,7 +30,7 @@ for batch_tasks in 16 64 256; do
       if [[ $status -ne 1 ]]; then
         printf 'FAIL batch_tasks=%s capacity=%s trial=%s exit=%s\n' \
           "$batch_tasks" "$capacity" "$trial" "$status" > "$result_dir/public/RESULT"
-        exec python3 -m http.server "$port" --bind 0.0.0.0 --directory "$result_dir/public"
+        serve
       fi
       line=$(printf '%s\n' "$output" | awk -F '\t' '$1 == "RESULT" {print $0}')
       IFS=$'\t' read -r _ outcome orders wallets seconds <<< "$line"
@@ -44,4 +50,4 @@ for (batch,capacity),trials in sorted(groups.items()):
 print(json.dumps({"schema":"puzzlegpu.tuning/v1","results":summary},indent=2))
 PY
 printf 'PASS\n' > "$result_dir/public/RESULT"
-exec python3 -m http.server "$port" --bind 0.0.0.0 --directory "$result_dir/public"
+serve

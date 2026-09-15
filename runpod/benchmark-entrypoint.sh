@@ -3,7 +3,13 @@ set -euo pipefail
 
 result_dir="${PUZZLEGPU_BENCHMARK_DIR:-/work/benchmark}"
 port="${PUZZLEGPU_RESULT_PORT:-8000}"
+result_ttl_seconds="${PUZZLEGPU_RESULT_TTL_SECONDS:-180}"
 mkdir -p "$result_dir/public" "$result_dir/private"
+[[ "$result_ttl_seconds" =~ ^[0-9]+$ && "$result_ttl_seconds" -ge 30 && "$result_ttl_seconds" -le 1800 ]] || exit 64
+serve() {
+  exec python3 /opt/puzzlegpu/scripts/serve_bounded_results.py \
+    --port "$port" --directory "$result_dir/public" --ttl-seconds "$result_ttl_seconds"
+}
 python3 /opt/puzzlegpu/scripts/create_benchmark_fixture.py "$result_dir/private/fixture"
 python3 -m puzzlegpu.cli export-native \
   "$result_dir/private/fixture/manifest.json" \
@@ -24,7 +30,7 @@ for trial in 1 2 3; do
   if [[ $status -ne 1 ]]; then
     printf 'FAIL trial=%s exit=%s\n' "$trial" "$status" > "$result_dir/public/RESULT"
     grep '^ERROR:' "$result_dir/private/trial-${trial}.err" > "$result_dir/public/diagnostic.txt" || true
-    exec python3 -m http.server "$port" --bind 0.0.0.0 --directory "$result_dir/public"
+    serve
   fi
   result=$(printf '%s\n' "$output" | awk -F '\t' '$1 == "RESULT" {print $0}')
   IFS=$'\t' read -r _ outcome orders wallets seconds <<< "$result"
@@ -33,4 +39,4 @@ for trial in 1 2 3; do
 done
 python3 -c 'import json,statistics,sys; g=json.loads(sys.argv[1]); t=json.loads(sys.argv[2]); print(json.dumps({"schema":"puzzlegpu.benchmark/v1","gpu":g,"expected_orders":100154880,"trials":t,"median_orders_per_second":statistics.median(x["orders_per_second"] for x in t),"median_wallets_per_second":statistics.median(x["wallets_per_second"] for x in t)},indent=2))' "$gpu_json" "$trials" > "$result_dir/public/benchmark.json"
 printf 'PASS\n' > "$result_dir/public/RESULT"
-exec python3 -m http.server "$port" --bind 0.0.0.0 --directory "$result_dir/public"
+serve

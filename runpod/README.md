@@ -186,12 +186,19 @@ PUZZLEGPU_BATCH_TASKS=64
 PUZZLEGPU_CAPACITY=8388608
 PUZZLEGPU_RESULT_PORT=8000
 PUZZLEGPU_RUN_DIR=/workspace/base-run
+PUZZLEGPU_MAX_RUN_SECONDS=2400
+PUZZLEGPU_RESULT_TTL_SECONDS=300
 ```
 
 Use a 10 GB ephemeral disk, expose only `8000/http`, disable SSH and Jupyter,
 request exactly one Secure L40S, and constrain CUDA to an available 13.x version.
 The volume makes completed receipts resumable. Use a distinct run directory for
 `assurance-addition`.
+
+`PUZZLEGPU_MAX_RUN_SECONDS` is a container-enforced compute limit (60–14,400
+seconds). `PUZZLEGPU_RESULT_TTL_SECONDS` is a bounded publication grace period
+(30–1,800 seconds). PID 1 exits when that period ends; there is no infinite result
+server. These are fallback controls, not a substitute for the external terminator.
 
 The entrypoint publishes only:
 
@@ -207,15 +214,23 @@ and it expires on 2036-09-11. The private key is intentionally ignored at
 `work/private/receipt-decryption-key.pem`; back it up offline before launch and
 never upload it to Runpod.
 
-After `RESULT` becomes `COMPLETE`, collect and verify before deleting the Pod:
+Launch the local supervisor immediately after Pod creation. It polls, collects,
+audits, and calls Runpod's Pod DELETE endpoint in a `finally` block on success,
+audit failure, timeout, or interruption:
 
 ```bash
-.venv/bin/python scripts/collect_runpod_result.py \
-  "https://POD_ID-8000.proxy.runpod.net" \
+RUNPOD_API_KEY='local-restricted-key' .venv/bin/python scripts/runpod_supervisor.py \
+  --pod-id POD_ID \
+  --base-url "https://POD_ID-8000.proxy.runpod.net" \
   --key work/private/receipt-decryption-key.pem \
   --job work/literal-base-production \
-  --output work/collected-base-YYYYMMDD
+  --output work/collected-base-YYYYMMDD \
+  --max-total-seconds 2700
 ```
+
+The API key stays on the operator machine and must never be injected into the Pod
+or written to the repository. Set the total deadline from the stated price ceiling:
+`floor(ceiling_usd / hourly_price * 3600)`, with a smaller operational margin.
 
 Accept no result unless this prints `"status": "verified"`, its manifest and
 counts agree with the table, every shard is complete, and the CPU audit succeeds.
@@ -235,7 +250,8 @@ Stop instead of continuing when:
 - status is incomplete, ciphertext hash differs, decryption fails, or audits differ;
 - completed-shard throughput is below 12 million orders/second without explanation;
 - the checksum-valid ratio is materially far from 1/16;
-- spend projects above `$3`, a shard repeatedly restarts, or the Pod is allocated
+- the machine-enforced or supervisor deadline is reached, a shard repeatedly
+  restarts, or the Pod is allocated
   without useful progress for five minutes.
 
 See [BENCHMARKS.md](BENCHMARKS.md) for tournament and tuning evidence.

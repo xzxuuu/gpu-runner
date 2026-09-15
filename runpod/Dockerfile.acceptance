@@ -8,6 +8,7 @@ COPY scripts/verify_acceptance.py /opt/puzzlegpu/scripts/verify_acceptance.py
 COPY scripts/export_ordered_rail.py /opt/puzzlegpu/scripts/export_ordered_rail.py
 COPY scripts/create_rail_acceptance_fixture.py /opt/puzzlegpu/scripts/create_rail_acceptance_fixture.py
 COPY scripts/verify_rail_acceptance.py /opt/puzzlegpu/scripts/verify_rail_acceptance.py
+COPY scripts/serve_bounded_results.py /opt/puzzlegpu/scripts/serve_bounded_results.py
 COPY runpod/acceptance-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-acceptance
 RUN chmod 0755 /opt/puzzlegpu/scripts/acceptance.sh \
         /opt/puzzlegpu/scripts/create_acceptance_fixture.py \
@@ -15,6 +16,7 @@ RUN chmod 0755 /opt/puzzlegpu/scripts/acceptance.sh \
         /opt/puzzlegpu/scripts/export_ordered_rail.py \
         /opt/puzzlegpu/scripts/create_rail_acceptance_fixture.py \
         /opt/puzzlegpu/scripts/verify_rail_acceptance.py \
+        /opt/puzzlegpu/scripts/serve_bounded_results.py \
         /usr/local/bin/puzzlegpu-runpod-acceptance \
     && mkdir -p /work/acceptance \
     && chown -R puzzlegpu:puzzlegpu /work

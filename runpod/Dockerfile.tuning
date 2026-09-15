@@ -3,8 +3,10 @@ FROM ${RUNTIME_IMAGE}
 
 USER root
 COPY scripts/create_benchmark_fixture.py /opt/puzzlegpu/scripts/create_benchmark_fixture.py
+COPY scripts/serve_bounded_results.py /opt/puzzlegpu/scripts/serve_bounded_results.py
 COPY runpod/tuning-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-tuning
 RUN chmod 0755 /opt/puzzlegpu/scripts/create_benchmark_fixture.py \
+        /opt/puzzlegpu/scripts/serve_bounded_results.py \
         /usr/local/bin/puzzlegpu-runpod-tuning \
     && mkdir -p /work/tuning \
     && chown -R puzzlegpu:puzzlegpu /work

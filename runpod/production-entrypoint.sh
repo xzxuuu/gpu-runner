@@ -6,14 +6,20 @@ branch="${PUZZLEGPU_BRANCH:-}"
 result_port="${PUZZLEGPU_RESULT_PORT:-8000}"
 batch_tasks="${PUZZLEGPU_BATCH_TASKS:-64}"
 capacity="${PUZZLEGPU_CAPACITY:-8388608}"
+max_run_seconds="${PUZZLEGPU_MAX_RUN_SECONDS:-2400}"
+result_ttl_seconds="${PUZZLEGPU_RESULT_TTL_SECONDS:-300}"
 run_dir="${PUZZLEGPU_RUN_DIR:-/work/run}"
 public_dir="$run_dir/public"
 private_dir="$run_dir/private"
 receipts_dir="$private_dir/receipts"
 mkdir -p "$public_dir" "$receipts_dir"
 
+[[ "$max_run_seconds" =~ ^[0-9]+$ && "$max_run_seconds" -ge 60 && "$max_run_seconds" -le 14400 ]] || exit 64
+[[ "$result_ttl_seconds" =~ ^[0-9]+$ && "$result_ttl_seconds" -ge 30 && "$result_ttl_seconds" -le 1800 ]] || exit 64
+
 serve() {
-  exec python3 -m http.server "$result_port" --bind 0.0.0.0 --directory "$public_dir"
+  exec python3 /opt/puzzlegpu/scripts/serve_bounded_results.py \
+    --port "$result_port" --directory "$public_dir" --ttl-seconds "$result_ttl_seconds"
 }
 
 fail() {
@@ -50,7 +56,8 @@ if [[ "$branch" != synthetic-canary ]]; then
 fi
 
 started_epoch=$(date +%s)
-if ! puzzlegpu run-cuda "$job_dir/manifest.json" \
+if ! timeout --signal=TERM --kill-after=30s "${max_run_seconds}s" \
+  puzzlegpu run-cuda "$job_dir/manifest.json" \
     --plan "$job_dir/plan" \
     --receipts "$receipts_dir" \
     --device 0 \
@@ -78,7 +85,7 @@ sha256sum "$public_dir/receipts.cms" | awk '{print $1}' \
 
 finished_epoch=$(date +%s)
 python3 - "$public_dir/summary.json" "$public_dir/status.json" \
-  "$started_epoch" "$finished_epoch" "$batch_tasks" "$capacity" <<'PY'
+  "$started_epoch" "$finished_epoch" "$batch_tasks" "$capacity" "$result_ttl_seconds" <<'PY'
 import json,sys
 summary=json.load(open(sys.argv[1]))
 status={
@@ -91,6 +98,8 @@ status={
   "worker_wall_seconds":int(sys.argv[4])-int(sys.argv[3]),
   "batch_tasks":int(sys.argv[5]),
   "capacity":int(sys.argv[6]),
+  "result_ttl_seconds":int(sys.argv[7]),
+  "publish_deadline_epoch":int(sys.argv[4])+int(sys.argv[7]),
 }
 json.dump(status,open(sys.argv[2],"w"),sort_keys=True,indent=2)
 open(sys.argv[2],"a").write("\n")

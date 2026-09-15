@@ -14,6 +14,7 @@ COPY scripts/summarize_receipts.py /opt/puzzlegpu/scripts/summarize_receipts.py
 COPY scripts/export_ordered_rail.py /opt/puzzlegpu/scripts/export_ordered_rail.py
 COPY scripts/run_ordered_rail.py /opt/puzzlegpu/scripts/run_ordered_rail.py
 COPY scripts/check_completed_runs.py /opt/puzzlegpu/scripts/check_completed_runs.py
+COPY scripts/serve_bounded_results.py /opt/puzzlegpu/scripts/serve_bounded_results.py
 COPY runs/completed-runs.json /opt/puzzlegpu/runs/completed-runs.json
 COPY ${JOB_PATH} /opt/puzzlegpu/jobs/production
 RUN printf '%s\n' "${JOB_BRANCH}" > /opt/puzzlegpu/jobs/production/branch
@@ -23,6 +24,7 @@ RUN chmod 0755 /opt/puzzlegpu/scripts/summarize_receipts.py \
         /opt/puzzlegpu/scripts/export_ordered_rail.py \
         /opt/puzzlegpu/scripts/run_ordered_rail.py \
         /opt/puzzlegpu/scripts/check_completed_runs.py \
+        /opt/puzzlegpu/scripts/serve_bounded_results.py \
         /usr/local/bin/puzzlegpu-runpod-production \
     && chmod 0444 /opt/puzzlegpu/receipt-recipient.pem
 
