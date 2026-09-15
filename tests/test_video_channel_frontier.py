@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -8,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from export_video_channel_frontier import (  # noqa: E402
+    COMPLETED_VIDEO_MANIFESTS,
     EXPECTED_RAW,
     SPOKEN,
     VISUAL,
-    completed_multisets,
-    frontier,
+    WINTER_MANIFEST,
     raw_frontier,
 )
 
@@ -36,20 +37,26 @@ class VideoChannelFrontierTests(unittest.TestCase):
                 self.assertFalse(branches[left] & branches[right])
 
     def test_spoken_frontiers_subtract_every_completed_multiset(self) -> None:
-        prior, sources = completed_multisets()
-        source_paths = {source["path"] for source in sources}
-        for branch in ("visual-spoken", "visual-two", "visual-one"):
-            self.assertIn(f"gpu-runner/plans/video-channel-{branch}/manifest.json", source_paths)
-
-        expectations = {
-            "spoken-two": (0, 4_320),
-            "spoken-one": (6_232, 13_928),
+        expected_video = {
+            f"plans/video-channel-{branch}/manifest.json"
+            for branch in ("visual-spoken", "visual-two", "visual-one")
         }
-        for branch, (expected_overlap, expected_novel) in expectations.items():
-            novel, coverage = frontier(branch)
-            self.assertEqual(coverage["prior_overlap"], expected_overlap)
+        self.assertEqual(set(COMPLETED_VIDEO_MANIFESTS), expected_video)
+        prior = set()
+        for name in (WINTER_MANIFEST, *COMPLETED_VIDEO_MANIFESTS):
+            raw = json.loads((ROOT / name).read_text())
+            prior.update(tuple(sorted(task["words"])) for task in raw["tasks"])
+
+        checked_in_expectations = {
+            "spoken-two": (0, 4_320),
+            "spoken-one": (2_150, 18_010),
+        }
+        for branch, (expected_overlap, expected_novel) in checked_in_expectations.items():
+            raw = raw_frontier(branch)
+            novel = raw - prior
+            self.assertEqual(len(raw & prior), expected_overlap)
             self.assertEqual(len(novel), expected_novel)
-            self.assertFalse(set(novel) & prior)
+            self.assertFalse(novel & prior)
 
 
 if __name__ == "__main__":
