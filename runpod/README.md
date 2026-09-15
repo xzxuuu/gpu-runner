@@ -110,7 +110,7 @@ removes all retained local evidence and every completed production manifest:
 | Priority | Branch | Manifest | Novel word multisets | Prior overlaps removed | Orders | Shards |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |
 | completed | `video-channel-spoken-two` | `manifest_9a267833308b1ab8c0266a7b` | 4,320 | 0 | 1,567,641,600 | 16 |
-| next | `video-channel-spoken-one` | `manifest_c61a7498d0abd004db0c89bb` | 13,928 | 6,232 | 5,054,192,640 | 51 |
+| completed | `video-channel-spoken-one` | `manifest_c61a7498d0abd004db0c89bb` | 13,928 | 6,232 | 5,054,192,640 | 51 |
 
 `video-channel-spoken-two` completed on Secure L40S/CUDA 13.0 in 107 worker
 seconds. Both independent local audits agreed on 97,977,292 checksum-valid
@@ -118,6 +118,12 @@ candidates and zero matches. Its encrypted receipt SHA-256 is
 `760e2bb12a4c7d30175bd11470eceacb1c42487cf724a60015d171e8e1391571`.
 The Pod was deleted immediately after collection and live inventory returned
 zero Pods.
+
+`video-channel-spoken-one` then completed on Secure RTX 4090/CUDA 13.0 in
+320 worker seconds. Both independent local audits agreed on 315,892,274
+checksum-valid candidates and zero matches. Its encrypted receipt SHA-256 is
+`c5769f514f8618e39b7f635256243cd4bf7e2d35328560484eb38b7788ab45a2`.
+Its Pod and temporary EU-RO-1 volume were deleted immediately after verification.
 
 The default is now `video-channel-spoken-one`. The image branch marker must
 equal the selected `PUZZLEGPU_BRANCH`; the entrypoint rejects mismatches and
