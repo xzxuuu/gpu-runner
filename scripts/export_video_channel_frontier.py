@@ -24,27 +24,38 @@ from puzzlegpu.cli import command_plan
 from puzzlegpu.model import Manifest, build_manifest, load_wordlist, write_json
 from puzzlegpu.native_format import validate_cuda_manifest
 
-BRANCHES = ("visual-spoken", "visual-two", "visual-one")
+BRANCHES = ("visual-spoken", "visual-two", "visual-one", "spoken-one", "spoken-two")
 VISUAL = ("atom", "link", "basic", "token", "dash")
 SPOKEN = ("possible", "win")
 COMPANIONS = ("winter", "expect", "easy", "lake", "also", "sing", "song", "can", "goat")
 BLOG_LITERAL = tuple(word for word in BLOG if word != "possible")
-EXPECTED_RAW = {"visual-spoken": 43_200, "visual-two": 43_200, "visual-one": 50_400}
+EXPECTED_RAW = {
+    "visual-spoken": 43_200,
+    "visual-two": 43_200,
+    "visual-one": 50_400,
+    "spoken-one": 20_160,
+    "spoken-two": 4_320,
+}
 WINTER_MANIFEST = "plans/winter-frontier/manifest.json"
+COMPLETED_VIDEO_MANIFESTS = tuple(
+    f"plans/video-channel-{branch}/manifest.json"
+    for branch in ("visual-spoken", "visual-two", "visual-one")
+)
 
 
 def completed_multisets() -> tuple[set[tuple[str, ...]], list[dict[str, object]]]:
     prior, sources = prior_multisets()
-    path = ROOT / WINTER_MANIFEST
-    raw = json.loads(path.read_text())
-    prior.update(tuple(sorted(task["words"])) for task in raw["tasks"])
-    sources.append({
-        "path": f"gpu-runner/{WINTER_MANIFEST}",
-        "sha256": sha256_file(path),
-        "rows": len(raw["tasks"]),
-        "contract_eligible_rows": len(raw["tasks"]),
-        "manifest_id": raw["manifest_id"],
-    })
+    for name in (WINTER_MANIFEST, *COMPLETED_VIDEO_MANIFESTS):
+        path = ROOT / name
+        raw = json.loads(path.read_text())
+        prior.update(tuple(sorted(task["words"])) for task in raw["tasks"])
+        sources.append({
+            "path": f"gpu-runner/{name}",
+            "sha256": sha256_file(path),
+            "rows": len(raw["tasks"]),
+            "contract_eligible_rows": len(raw["tasks"]),
+            "manifest_id": raw["manifest_id"],
+        })
     return prior, sources
 
 
@@ -62,6 +73,13 @@ def video_additions(branch: str):
         for visual in VISUAL:
             for companions in itertools.combinations(COMPANIONS, 3):
                 yield (visual, *companions)
+    elif branch == "spoken-one":
+        for spoken in SPOKEN:
+            for companions in itertools.combinations(COMPANIONS, 3):
+                yield (spoken, *companions)
+    elif branch == "spoken-two":
+        for companions in itertools.combinations(COMPANIONS, 2):
+            yield (*SPOKEN, *companions)
     else:
         raise ValueError(f"unsupported branch {branch!r}")
 
@@ -133,6 +151,8 @@ def main() -> None:
                 "visual-spoken": "fog/parrot plus 1 contextual visual word, 1 literal spoken signal, and 2 strange-sentence/hook companions",
                 "visual-two": "fog/parrot plus 2 contextual visual words and 2 strange-sentence/hook companions",
                 "visual-one": "fog/parrot plus 1 contextual visual word and 3 strange-sentence/hook companions",
+                "spoken-one": "fog/parrot plus 1 literal spoken signal and 3 strange-sentence/hook companions",
+                "spoken-two": "fog/parrot plus both literal spoken signals and 2 strange-sentence/hook companions",
             }[args.branch],
             "visual_words": list(VISUAL),
             "spoken_signals": list(SPOKEN),
