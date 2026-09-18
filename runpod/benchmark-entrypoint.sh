@@ -14,6 +14,7 @@ gpu_json=$(nvidia-smi --query-gpu=name,uuid,driver_version,memory.total \
   --format=csv,noheader,nounits | python3 -c \
   'import json,sys; p=[x.strip() for x in sys.stdin.read().strip().split(",")]; print(json.dumps({"name":p[0],"uuid":p[1],"driver":p[2],"memory_mib":int(p[3])}))')
 benchmarks='[]'
+expected_orders=100154880
 for path_count in 1 4 8; do
   fixture="$result_dir/private/fixture-${path_count}"
   batch="$result_dir/private/benchmark-${path_count}.pgbatch"
@@ -35,14 +36,19 @@ for path_count in 1 4 8; do
         > "$result_dir/public/diagnostic.txt" || true
       serve
     fi
-    result=$(printf '%s\n' "$output" | awk -F '\t' '$1 == "RESULT" {print $0}')
-    IFS=$'\t' read -r _ outcome orders wallets seconds <<< "$result"
-    trial_json=$(python3 -c 'import json,sys; print(json.dumps({"trial":int(sys.argv[1]),"outcome":sys.argv[2],"orders":int(sys.argv[3]),"wallets":int(sys.argv[4]),"seconds":float(sys.argv[5]),"orders_per_second":int(sys.argv[3])/float(sys.argv[5]),"wallets_per_second":int(sys.argv[4])/float(sys.argv[5])}))' "$trial" "$outcome" "$orders" "$wallets" "$seconds")
+    if ! trial_json=$(printf '%s\n' "$output" | python3 \
+      /opt/puzzlegpu/scripts/validate_benchmark_result.py \
+      --trial "$trial" --expected-orders "$expected_orders" \
+      2>"$result_dir/private/p${path_count}-trial-${trial}-validation.err"); then
+      printf 'FAIL paths=%s trial=%s invalid result\n' "$path_count" "$trial" \
+        > "$result_dir/public/RESULT"
+      serve
+    fi
     trials=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); a.append(json.loads(sys.argv[2])); print(json.dumps(a))' "$trials" "$trial_json")
   done
   benchmark=$(python3 -c 'import json,statistics,sys; p=int(sys.argv[1]); t=json.loads(sys.argv[2]); print(json.dumps({"path_count":p,"trials":t,"median_orders_per_second":statistics.median(x["orders_per_second"] for x in t),"median_wallets_per_second":statistics.median(x["wallets_per_second"] for x in t)}))' "$path_count" "$trials")
   benchmarks=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); a.append(json.loads(sys.argv[2])); print(json.dumps(a))' "$benchmarks" "$benchmark")
 done
-python3 -c 'import json,sys; print(json.dumps({"schema":"puzzlegpu.multi-path-benchmark/v1","gpu":json.loads(sys.argv[1]),"expected_orders":100154880,"benchmarks":json.loads(sys.argv[2])},indent=2))' "$gpu_json" "$benchmarks" > "$result_dir/public/benchmark.json"
+python3 -c 'import json,sys; print(json.dumps({"schema":"puzzlegpu.multi-path-benchmark/v1","gpu":json.loads(sys.argv[1]),"expected_orders":int(sys.argv[3]),"benchmarks":json.loads(sys.argv[2])},indent=2))' "$gpu_json" "$benchmarks" "$expected_orders" > "$result_dir/public/benchmark.json"
 printf 'PASS\n' > "$result_dir/public/RESULT"
 serve

@@ -3,9 +3,11 @@ FROM ${RUNTIME_IMAGE}
 
 USER root
 COPY scripts/create_benchmark_fixture.py /opt/puzzlegpu/scripts/create_benchmark_fixture.py
+COPY scripts/validate_benchmark_result.py /opt/puzzlegpu/scripts/validate_benchmark_result.py
 COPY scripts/serve_bounded_results.py /opt/puzzlegpu/scripts/serve_bounded_results.py
 COPY runpod/benchmark-entrypoint.sh /usr/local/bin/puzzlegpu-runpod-benchmark
 RUN chmod 0755 /opt/puzzlegpu/scripts/create_benchmark_fixture.py \
+        /opt/puzzlegpu/scripts/validate_benchmark_result.py \
         /opt/puzzlegpu/scripts/serve_bounded_results.py \
         /usr/local/bin/puzzlegpu-runpod-benchmark \
     && mkdir -p /work/benchmark \

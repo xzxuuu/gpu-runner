@@ -24,6 +24,24 @@ class RunpodHardeningTests(unittest.TestCase):
             "PYTHONPATH=src python3 scripts/check_completed_runs.py",
             workflow,
         )
+        benchmark_workflow = (root / ".github/workflows/publish-runpod-benchmarks.yml").read_text()
+        self.assertIn("file: runpod/Dockerfile.benchmark", benchmark_workflow)
+
+    def test_benchmark_requires_exact_negative_coverage(self) -> None:
+        from scripts.validate_benchmark_result import validate
+
+        good = "RESULT\tno_match\t100\t6\t2.5\n"
+        self.assertEqual(validate(good, trial=2, expected_orders=100)["orders_per_second"], 40)
+        for bad in (
+            "RESULT\tmatch\t100\t6\t2.5\n",
+            "RESULT\tno_match\t99\t6\t2.5\n",
+            "RESULT\tno_match\t100\t101\t2.5\n",
+            "RESULT\tno_match\t100\t6\t0\n",
+            "RESULT\tno_match\t100\t6\tnan\n",
+            good + good,
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate(bad, trial=2, expected_orders=100)
 
     def test_deployable_spoken_plans_are_in_docker_context(self) -> None:
         root = Path(__file__).parents[1]
